@@ -3,6 +3,11 @@ include(joinpath(@__DIR__, "julia_pkg_install_helper.jl"))
 println("Installing packages for Julia ", VERSION)
 ####################################################
 
+# https://github.com/JuliaLang/IJulia.jl
+# IJulia is a Julia-language backend combined with the Jupyter interactive environment (also used by IPython).
+install_compatible("IJulia")
+# Load packages in your project when needed (avoids namespace conflicts): using IJulia
+
 # Debugger
 # https://github.com/JuliaDebug/Debugger.jl
 install_compatible("Debugger")

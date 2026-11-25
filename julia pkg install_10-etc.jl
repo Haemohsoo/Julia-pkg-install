@@ -15,11 +15,6 @@ install_compatible("Weave")
 # WARNING: Method definition latex(IO, Markdown.LaTeX) in module Markdown at C:\buildbot\worker\package_win64\build\usr\share\julia\stdlib\v1.5\Markdown\src\IPython\IPython.jl:28 overwritten in module WeaveMarkdown at D:\Julia\.julia\packages\Weave\BarbQ\src\WeaveMarkdown\markdown.jl:10.
 #  ** incremental compilation may be fatally broken for this module **
 
-# https://github.com/JuliaLang/IJulia.jl
-# IJulia is a Julia-language backend combined with the Jupyter interactive environment (also used by IPython).
-install_compatible("IJulia")
-# Load packages in your project when needed (avoids namespace conflicts): using IJulia
-
 # https://juliapackages.com/p/pluto
 # https://github.com/fonsp/Pluto.jl
 # Writing a notebook is not just about writing the final document
