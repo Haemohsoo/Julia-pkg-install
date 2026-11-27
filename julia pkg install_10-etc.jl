@@ -9,6 +9,7 @@ println("Installing packages for Julia ", VERSION)
 # Weave is a scientific report generator/literate programming tool for the Julia programming language.
 # It resembles Pweave, knitr, R Markdown, and Sweave.
 # Citing Weave: Pastell, Matti. 2017. Weave.jl: Scientific Reports Using Julia. The Journal of Open Source Software. http://dx.doi.org/10.21105/joss.00204
+# Weave: Literate programming and scientific report generation.
 install_compatible("Weave")
 # Load packages in your project when needed (avoids namespace conflicts): using Weave
 # [ Info: Precompiling Weave [44d3d7a6-8a23-5bf8-98c5-b353f8df5ec9]
@@ -18,6 +19,7 @@ install_compatible("Weave")
 # https://juliapackages.com/p/pluto
 # https://github.com/fonsp/Pluto.jl
 # Writing a notebook is not just about writing the final document
+# Pluto: Reactive interactive notebooks for Julia.
 install_compatible("Pluto")
 # Load packages in your project when needed (avoids namespace conflicts): using Pluto
 # ] add Pluto
@@ -27,6 +29,7 @@ install_compatible("Pluto")
 
 ####################################################
 # https://arrow.apache.org/install/
+# Arrow: Reads and writes Apache Arrow columnar data.
 install_compatible("Arrow")
 # Load packages in your project when needed (avoids namespace conflicts): using Arrow
 
@@ -37,6 +40,7 @@ install_compatible("Arrow")
 
 ####################################################
 # Additional recommended packages (optional; uncomment to install)
+# Literate: Converts Julia source files into notebooks and documentation.
 # Pkg.add("Literate")
 
 # Installation summary

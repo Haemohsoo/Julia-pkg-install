@@ -33,6 +33,7 @@ println("Installing packages for Julia ", VERSION)
 # Moved to julia pkg install_05-languages.jl: install_compatible("Conda")
 # Load packages in your project when needed (avoids namespace conflicts): using Conda
 # Disabled automatic environment modification: ENV["PATH"] = Conda.bin_dir(Conda.ROOTENV) * ";" * ENV["PATH"]
+# PyPlot: Matplotlib plotting through the PyCall Python bridge.
 install_compatible("PyPlot")
 # Load packages in your project when needed (avoids namespace conflicts): using PyPlot
 
@@ -45,6 +46,7 @@ install_compatible("PyPlot")
 
 #############################################################################
 # https://github.com/jheinen/GR.jl
+# GR: High-performance scientific plotting and graphics framework.
 install_compatible("GR")
 # Disabled automatic environment modification: Pkg.update("GR")
 # Load packages in your project when needed (avoids namespace conflicts): using GR
@@ -53,10 +55,12 @@ install_compatible("GR")
 
 # https://docs.juliaplots.org/latest/install/
 # https://github.com/JuliaPlots/Plots.jl
+# Plots: Unified plotting interface supporting multiple backends.
 install_compatible("Plots")
 # Load packages in your project when needed (avoids namespace conflicts): using Plots
 
 # https://github.com/JuliaPlots/StatsPlots.jl
+# StatsPlots: Statistical plotting recipes for Plots.
 install_compatible("StatsPlots")
 # Load packages in your project when needed (avoids namespace conflicts): using StatsPlots
 
@@ -80,20 +84,24 @@ install_compatible("StatsPlots")
 
 # https://github.com/samuelcolvin/Bokeh.jl
 # discontinued
+# Bokeh: Legacy Julia interface to Bokeh interactive visualization.
 # Pkg.add("Bokeh")
 # using Bokeh
 
 # https://gadflyjl.org/stable/
+# Gadfly: Statistical graphics based on the grammar of graphics.
 install_compatible("Gadfly")
 # Load packages in your project when needed (avoids namespace conflicts): using Gadfly
 # plot(y=[1,2,3])
 
 # https://docs.juliaplots.org/latest/install/
 # Tier 2 support backends:
+# UnicodePlots: Terminal-based plots using Unicode characters.
 install_compatible("UnicodePlots")
 # Load packages in your project when needed (avoids namespace conflicts): using UnicodePlots
 
 # Info: InspectDR not known to be compatible with current version of Plots.jl.
+# InspectDR: Interactive plotting for scientific and engineering data.
 # Pkg.add("InspectDR")
 # using InspectDR
 
@@ -104,6 +112,7 @@ install_compatible("UnicodePlots")
 # https://juliapackages.com/p/winston
 # Winston: 2D Plotting for Julia
 # WARNING: using Winston.plot in module Main conflicts with an existing identifier.
+# Winston: Legacy two-dimensional plotting library.
 # Pkg.add("Winston")
 # using Winston
 
@@ -116,10 +125,12 @@ install_compatible("UnicodePlots")
 
 # https://github.com/samuelcolvin/Bokeh.jl
 # discontinued
+# Bokeh: Legacy Julia interface to Bokeh interactive visualization.
 # Pkg.add("Bokeh")
 # using Bokeh
 
 # https://gadflyjl.org/stable/
+# Gadfly: Statistical graphics based on the grammar of graphics.
 # Disabled duplicate installation: Pkg.add("Gadfly")
 # Load packages in your project when needed (avoids namespace conflicts): using Gadfly
 # plot(y=[1,2,3])
@@ -127,6 +138,7 @@ install_compatible("UnicodePlots")
 
 # https://docs.juliaplots.org/latest/install/
 # Tier 2 support backends:
+# UnicodePlots: Terminal-based plots using Unicode characters.
 # Disabled duplicate installation: Pkg.add("UnicodePlots")
 # Load packages in your project when needed (avoids namespace conflicts): using UnicodePlots
 # WARNING: using UnicodePlots.histogram in module Main conflicts with an existing identifier.
@@ -134,6 +146,7 @@ install_compatible("UnicodePlots")
 # https://github.com/ma-laforge/InspectDR.jl
 # Smith chart
 # Info: InspectDR not known to be compatible with current version of Plots.jl.
+# InspectDR: Interactive plotting for scientific and engineering data.
 # Pkg.add("InspectDR")
 # using InspectDR
 
@@ -141,6 +154,7 @@ install_compatible("UnicodePlots")
 # https://juliapackages.com/p/winston
 # Winston: 2D Plotting for Julia
 # WARNING: using Winston.plot in module Main conflicts with an existing identifier.
+# Winston: Legacy two-dimensional plotting library.
 # Optional legacy package; disabled to avoid compatibility failures: Pkg.add("Winston")
 # Optional legacy package; disabled: using Winston
 
@@ -150,6 +164,7 @@ install_compatible("UnicodePlots")
 # https://github.com/JuliaPlots/Makie.jl
 #  GLMakie.jl, CairoMakie.jl and WGLMakie.jl (the backends);
 # AbstractPlotting.jl (the bulk of the package); and StatsMakie.jl
+# Makie: High-performance interactive and publication-quality visualization.
 install_compatible("Makie")
 # Load packages in your project when needed (avoids namespace conflicts): using Makie
 
@@ -168,29 +183,61 @@ ENV["GKS_ENCODING"] = "utf-8"
 # Individual failures are logged by install_compatible and do not stop this script.
 
 # Plotly interactive plotting and export
+# PlotlyJS: Interactive Plotly.js charts in Julia.
 install_compatible("PlotlyJS")
+
+# PlotlyBase: Core Plotly chart data structures and layout definitions.
 install_compatible("PlotlyBase")
+
+# PlotlyKaleido: Static image export for Plotly figures using Kaleido.
 install_compatible("PlotlyKaleido")
 
 # Makie backends and grammar of graphics
+# CairoMakie: Makie backend for static raster and vector graphics.
 install_compatible("CairoMakie")
+
+# GLMakie: OpenGL backend for interactive Makie graphics.
 install_compatible("GLMakie")
+
+# WGLMakie: WebGL backend for browser-based Makie visualization.
 install_compatible("WGLMakie")
+
+# AlgebraOfGraphics: Declarative grammar of graphics built on Makie.
 install_compatible("AlgebraOfGraphics")
 
 # Scientific figures and formatting
+# LaTeXStrings: Convenient LaTeX-formatted strings for mathematical labels.
 install_compatible("LaTeXStrings")
+
+# ColorSchemes: Collections of color palettes and gradients.
 install_compatible("ColorSchemes")
+
+# Colors: Color manipulation and color-space conversion.
 install_compatible("Colors")
+
+# ColorTypes: Core Julia types for representing colors.
 install_compatible("ColorTypes")
+
+# PGFPlotsX: Creates LaTeX PGFPlots and TikZ graphics.
 install_compatible("PGFPlotsX")
+
+# Measures: Represents and combines physical layout measurements.
 install_compatible("Measures")
+
+# Contour: Computes contour lines from gridded scalar data.
 install_compatible("Contour")
 
 # Additional plotting tools
+# VegaLite: Declarative statistical visualization using Vega-Lite.
 install_compatible("VegaLite")
+
+# GraphMakie: Graph and network plotting with Makie.
 install_compatible("GraphMakie")
+
+# GeoMakie: Geographic visualization and map projections with Makie.
 install_compatible("GeoMakie")
+
+# PairPlots: Pairwise distribution and correlation visualization.
 install_compatible("PairPlots")
 
 # Note: PlotlyJS provides interactive plots; PlotlyKaleido is for static exports.
@@ -198,37 +245,65 @@ install_compatible("PairPlots")
 
 # ggplot2-style plotting in native Julia
 # Gadfly is already installed above; TidierPlots provides ggplot2-like syntax.
+# TidierPlots: ggplot2-inspired plotting syntax for Julia.
 install_compatible("TidierPlots")
+
 # RCall interfaces with the actual R ggplot2 package (requires a separate R installation).
 # Optional: uncomment if you want to use R's ggplot2 directly from Julia.
+# RCall: Interoperability with the R language and its packages.
 # install_compatible("RCall")
 
 # Additional scientific visualization packages (2026 recommendations)
 # PythonPlot uses PythonCall, while the existing PyPlot uses PyCall.
 # Keep PyPlot/PyCall for backward compatibility.
 # Moved to julia pkg install_05-languages.jl: install_compatible("PythonCall")
+# PythonPlot: Matplotlib plotting through the PythonCall bridge.
 install_compatible("PythonPlot")
 
 # Publication-quality scientific figures and vector graphics
+# MakiePublication: Publication-oriented themes and utilities for Makie.
 install_compatible("MakiePublication")
+
+# GMT: Geospatial analysis and mapping through Generic Mapping Tools.
 install_compatible("GMT")
+
+# Luxor: Two-dimensional vector drawing and graphics generation.
 install_compatible("Luxor")
+
+# PlotThemes: Predefined visual themes for Plots.
 install_compatible("PlotThemes")
+
+# UnitfulRecipes: Plotting recipes for quantities with physical units.
 install_compatible("UnitfulRecipes")
 
 # Specialized scientific, image, and mesh visualization
+# ComplexPlots: Visualization of complex-valued functions and data.
 install_compatible("ComplexPlots")
+
+# ImageView: Interactive viewing of image arrays.
 install_compatible("ImageView")
+
+# ImageShow: Display support for Julia images.
 install_compatible("ImageShow")
+
+# MeshViz: Visualization of geometric meshes and related spatial data.
 install_compatible("MeshViz")
+
+# DelaunayTriangulation: Computes planar Delaunay triangulations and Voronoi diagrams.
 install_compatible("DelaunayTriangulation")
 
 # Network and graph visualization
+# NetworkLayout: Layout algorithms for graphs and networks.
 install_compatible("NetworkLayout")
+
+# GraphRecipes: Graph plotting recipes for Plots.
 install_compatible("GraphRecipes")
 
 # Interactive exploration and animation
+# DataVoyager: Interactive exploratory visualization of tabular data.
 install_compatible("DataVoyager")
+
+# Javis: Programmatic creation of animated graphics.
 install_compatible("Javis")
 
 # Installation summary

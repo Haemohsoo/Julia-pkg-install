@@ -9,19 +9,26 @@ println("Installing language interoperability packages for Julia ", VERSION)
 
 # Python interoperability
 # Conda is used by PyCall/PyPlot for Python environment management.
+# Conda: Manages Conda environments and packages from Julia.
 install_compatible("Conda")
+
 # PythonCall: call Python modules and functions from Julia.
+# PythonCall: Interoperability with Python objects and modules.
 install_compatible("PythonCall")
+
 # PyCall: established Python bridge used by PyPlot.
+# PyCall: Calls Python functions and libraries from Julia.
 install_compatible("PyCall")
 
 # R interoperability
 # RCall requires a separately installed, compatible R environment.
+# RCall: Interoperability with the R language and its packages.
 install_compatible("RCall")
 
 # Java interoperability
 # JavaCall requires a compatible Java/JVM installation and may have
 # platform- or Julia-version-specific limitations.
+# JavaCall: Calls Java classes and methods through the JVM.
 install_compatible("JavaCall")
 
 # Installation summary

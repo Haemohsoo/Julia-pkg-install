@@ -12,32 +12,39 @@ println("Installing packages for Julia ", VERSION)
 
 # https://github.com/SciML/DifferentialEquations.jl
 # DifferentialEquations.jl: Scientific Machine Learning (SciML) Enabled Simulation and Estimation
+# DifferentialEquations: Unified ecosystem for solving differential equations.
 install_compatible("DifferentialEquations")
 # Load packages in your project when needed (avoids namespace conflicts): using DifferentialEquations
 
 # https://github.com/JuliaDiff/ForwardDiff.jl
+# ForwardDiff: Forward-mode automatic differentiation.
 install_compatible("ForwardDiff")
 # Load packages in your project when needed (avoids namespace conflicts): using ForwardDiff
 
 # https://github.com/JuliaDiff/ReverseDiff.jl
+# ReverseDiff: Reverse-mode automatic differentiation.
 install_compatible("ReverseDiff")
 # Load packages in your project when needed (avoids namespace conflicts): using ReverseDiff
 
 # https://github.com/JuliaDiff/TaylorSeries.jl
+# TaylorSeries: Arithmetic and functions for truncated Taylor series.
 install_compatible("TaylorSeries")
 # Load packages in your project when needed (avoids namespace conflicts): using TaylorSeries
 
 
 # https://github.com/JuliaDiff/ChainRules.jl
+# ChainRules: Derivative rules for automatic differentiation systems.
 install_compatible("ChainRules")
 # Load packages in your project when needed (avoids namespace conflicts): using ChainRules
 
 
 # https://github.com/JuliaDiff/FiniteDifferences.jl
+# FiniteDifferences: Numerical differentiation using finite differences.
 install_compatible("FiniteDifferences")
 # Load packages in your project when needed (avoids namespace conflicts): using FiniteDifferences
 
 # https://github.com/JuliaDiff/ChainRulesCore.jl
+# ChainRulesCore: Core interfaces for defining automatic differentiation rules.
 install_compatible("ChainRulesCore")
 # Load packages in your project when needed (avoids namespace conflicts): using ChainRulesCore
 
@@ -49,6 +56,7 @@ install_compatible("ChainRulesCore")
 # Gen is a general-purpose probabilistic programming system, embedded in Julia.
 # pkg> add https://github.com/probcomp/Gen
 # using Pkg; Pkg.test("Gen")
+# Gen: Probabilistic programming and programmable inference.
 install_compatible("Gen")
 # Load packages in your project when needed (avoids namespace conflicts): using Gen
 
@@ -58,17 +66,20 @@ install_compatible("Gen")
 # https://github.com/JuliaStats/StatsKit.jl
 # Bootstrap, CategoricalArrays, Clustering, CSV, DataFrames, Distances, Distributions,
 # GLM, HypothesisTests, KernelDensity, Loess, MultivariateStats, StatsBase, TimeSeries
+# StatsKit: Convenient collection of statistical and data analysis packages.
 install_compatible("StatsKit")
 # Load packages in your project when needed (avoids namespace conflicts): using StatsKit
 
 # https://github.com/JuliaStats/StatsModels.jl
 #  Basic functionality for specifying, fitting, and evaluating statistical models in Julia.
+# StatsModels: Formula-based specification of statistical models.
 install_compatible("StatsModels")
 # Load packages in your project when needed (avoids namespace conflicts): using StatsModels
 
 
 # https://github.com/jump-dev/JuMP.jl
 # JuMP is a domain-specific modeling language for mathematical optimization embedded in Julia
+# JuMP: Algebraic modeling language for mathematical optimization.
 install_compatible("JuMP")
 # Load packages in your project when needed (avoids namespace conflicts): using JuMP
 
@@ -82,6 +93,7 @@ install_compatible("JuMP")
 # https://github.com/denizyuret/Knet.jl
 # Knet (pronounced "kay-net") is the Koç University deep learning framework implemented
 # in Julia by Deniz Yuret and collaborators.
+# Knet: Legacy deep learning framework for Julia.
 # Optional legacy package; disabled to avoid compatibility failures: Pkg.add("Knet")
 # Optional legacy package; disabled: using Knet
 
@@ -96,22 +108,26 @@ install_compatible("JuMP")
 
 # Yao Extensible, Efficient Quantum Algorithm Design for Humans.
 # https://github.com/QuantumBFS/Yao.jl
+# Yao: Quantum circuit design and simulation.
 install_compatible("Yao")
 # Load packages in your project when needed (avoids namespace conflicts): using Yao
 
 # Support for writing loop-based code that executes both on CPU and GPU
 # https://github.com/vchuravy/GPUifyLoops.jl/
 # GPU
+# GPUifyLoops: Legacy tools for GPU-compatible loop programming.
 # Optional legacy package; disabled to avoid compatibility failures: Pkg.add("GPUifyLoops")
 # Optional legacy package; disabled: using GPUifyLoops
 
 
 # https://github.com/JuliaGPU/KernelAbstractions.jl
+# KernelAbstractions: Portable computational kernels across CPU and GPU backends.
 install_compatible("KernelAbstractions")
 # Load packages in your project when needed (avoids namespace conflicts): using KernelAbstractions
 
 
 # https://github.com/SciML/DiffEqGPU.jl
+# DiffEqGPU: GPU acceleration for differential equation solving.
 # Pkg.add("DiffEqGPU")
 # using DiffEqGPU
 # install error
@@ -128,7 +144,10 @@ install_compatible("KernelAbstractions")
 
 ####################################################
 # Additional recommended packages (optional; uncomment to install)
+# CUDA: NVIDIA GPU programming and array operations.
 # Pkg.add("CUDA")
+
+# AMDGPU: AMD GPU programming and array operations.
 # Pkg.add("AMDGPU")
 
 ####################################################
@@ -137,49 +156,111 @@ install_compatible("KernelAbstractions")
 # Individual failures are logged by install_compatible and do not stop this script.
 
 # Numerical linear algebra and transforms
+# LinearSolve: Unified interface to linear system solvers.
 install_compatible("LinearSolve")
+
+# NonlinearSolve: Solvers for nonlinear equations and systems.
 install_compatible("NonlinearSolve")
+
+# IterativeSolvers: Iterative algorithms for linear algebra problems.
 install_compatible("IterativeSolvers")
+
+# Krylov: Krylov subspace methods for linear systems and related problems.
 install_compatible("Krylov")
+
+# Arpack: Iterative eigenvalue and singular value computations.
 install_compatible("Arpack")
+
+# FFTW: Fast Fourier transforms using the FFTW library.
 install_compatible("FFTW")
+
+# SpecialFunctions: Mathematical special functions such as gamma and Bessel functions.
 install_compatible("SpecialFunctions")
+
+# QuadGK: Adaptive one-dimensional Gauss-Kronrod quadrature.
 install_compatible("QuadGK")
+
+# HCubature: Adaptive multidimensional numerical integration.
 install_compatible("HCubature")
 
 # Optimization and equation solvers
+# Optim: Numerical optimization algorithms for continuous problems.
 install_compatible("Optim")
+
+# Optimization: Unified interface to numerical optimization solvers.
 install_compatible("Optimization")
+
+# OptimizationOptimJL: Connects Optimization to Optim.jl algorithms.
 install_compatible("OptimizationOptimJL")
+
+# Roots: Numerical root finding for scalar functions.
 install_compatible("Roots")
+
+# NLsolve: Solves systems of nonlinear equations.
 install_compatible("NLsolve")
+
+# HiGHS: Interface to the HiGHS linear, mixed-integer and quadratic optimizer.
 install_compatible("HiGHS")
+
+# Ipopt: Interface to the Ipopt nonlinear optimization solver.
 install_compatible("Ipopt")
 
 # Differential equations and scientific computing
+# OrdinaryDiffEq: Numerical solvers for ordinary differential equations.
 install_compatible("OrdinaryDiffEq")
+
+# StochasticDiffEq: Numerical solvers for stochastic differential equations.
 install_compatible("StochasticDiffEq")
+
+# DelayDiffEq: Numerical solvers for delay differential equations.
 install_compatible("DelayDiffEq")
+
+# BoundaryValueDiffEq: Solvers for differential equation boundary value problems.
 install_compatible("BoundaryValueDiffEq")
+
+# ModelingToolkit: Symbolic modeling and transformation of scientific systems.
 install_compatible("ModelingToolkit")
+
+# SciMLSensitivity: Sensitivity analysis and differentiation of scientific simulations.
 install_compatible("SciMLSensitivity")
 
 # Statistics and automatic differentiation
+# Distributions: Probability distributions and random sampling.
 install_compatible("Distributions")
+
+# StatsBase: Core statistical functions, sampling and summary statistics.
 install_compatible("StatsBase")
+
+# HypothesisTests: Statistical hypothesis testing procedures.
 install_compatible("HypothesisTests")
+
+# GLM: Linear and generalized linear statistical models.
 install_compatible("GLM")
+
+# Zygote: Source-to-source reverse-mode automatic differentiation.
 install_compatible("Zygote")
+
+# Enzyme: Compiler-based automatic differentiation using LLVM.
 install_compatible("Enzyme")
 
 # Machine learning and quantum simulation
+# Flux: Machine learning and neural network framework.
 install_compatible("Flux")
+
+# Turing: Bayesian probabilistic programming and inference.
 install_compatible("Turing")
+
+# QuantumOptics: Simulation of quantum optical systems and dynamics.
 install_compatible("QuantumOptics")
+
+# QuantumToolbox: Numerical simulation of open and closed quantum systems.
 install_compatible("QuantumToolbox")
 
 # Optional hardware-dependent GPU packages (enable only when needed):
+# CUDA: NVIDIA GPU programming and array operations.
 # install_compatible("CUDA")
+
+# AMDGPU: AMD GPU programming and array operations.
 # install_compatible("AMDGPU")
 
 
@@ -189,29 +270,56 @@ install_compatible("QuantumToolbox")
 # Installing MKL does not activate it automatically.
 
 # BLAS backend
+# MKL: Intel Math Kernel Library backend for BLAS and LAPACK.
 install_compatible("MKL")
 
 # Matrix and array computation
+# StaticArrays: Efficient fixed-size arrays and small matrix operations.
 install_compatible("StaticArrays")
+
+# BandedMatrices: Compact storage and operations for banded matrices.
 install_compatible("BandedMatrices")
+
+# BlockBandedMatrices: Structured matrices with block-banded sparsity.
 install_compatible("BlockBandedMatrices")
+
+# LinearMaps: Matrix-free representations of linear operators.
 install_compatible("LinearMaps")
+
+# SparseDiffTools: Sparse differentiation and Jacobian computation tools.
 install_compatible("SparseDiffTools")
 
 # Integration, interpolation and approximation
+# Integrals: Unified interface to numerical integration methods.
 install_compatible("Integrals")
+
+# FastGaussQuadrature: Fast computation of Gaussian quadrature nodes and weights.
 install_compatible("FastGaussQuadrature")
+
+# Interpolations: Interpolation of gridded and sampled numerical data.
 install_compatible("Interpolations")
+
+# Polynomials: Polynomial representation, arithmetic and root finding.
 install_compatible("Polynomials")
+
+# ApproxFun: Function approximation using spectral expansions.
 install_compatible("ApproxFun")
 
 # Numerical accuracy and uncertainty
+# IntervalArithmetic: Validated numerical computation using intervals.
 install_compatible("IntervalArithmetic")
+
+# DoubleFloats: Extended-precision floating-point arithmetic.
 install_compatible("DoubleFloats")
+
+# Measurements: Arithmetic with measurement uncertainties and error propagation.
 install_compatible("Measurements")
 
 # Symbolic and physical computing
+# Symbolics: Symbolic mathematical expressions and transformations.
 install_compatible("Symbolics")
+
+# Unitful: Physical quantities with units and dimensional checking.
 install_compatible("Unitful")
 
 # Installation summary
