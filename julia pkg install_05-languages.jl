@@ -33,3 +33,8 @@ install_compatible("JavaCall")
 
 # Installation summary
 julia_install_report()
+
+# Return a failure status after all packages have been attempted.
+if abspath(PROGRAM_FILE) == abspath(@__FILE__) && !isempty(JULIA_INSTALL_FAILED)
+    exit(1)
+end

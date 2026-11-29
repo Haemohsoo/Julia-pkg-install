@@ -6,6 +6,109 @@ println("Installing packages for Julia ", VERSION)
 
 ####################################################
 
+# For general scientific plotting, the correct package is Plots, not Plot.
+
+# Plotly package differences
+# Package	Description
+# Plotly	Older interface to Plotly's online services
+# PlotlyJS	Interactive Plotly.js visualization#
+# PlotlyBase	Core trace, layout and figure definitions
+# PlotlyKaleido	Static image export, including PNG, SVG and PDF
+# PlotlyLight	Lightweight interface to Plotly.js
+# ORCA	Legacy static image export engine
+
+
+# using PlotlyJS: Uses the PlotlyJS package directly.
+# plotlyjs(): Selects PlotlyJS as the rendering backend of the Plots package.
+# must load Plots before calling plotlyjs()
+# plotlyjs() is a function provided by Plots.jl, not PlotlyJS.jl.
+# plotly() is also provided by Plots.jl
+
+#####
+# Method 1. Using Plots with the PlotlyJS backend
+#####
+# using Plots
+# plotlyjs()
+# plot(1:10, rand(10))
+
+
+# Required packages: Plots, PlotlyJS.
+# You do not need to explicitly call using PlotlyJS.
+
+#####
+# Method 2. Using PlotlyJS directly
+#####
+# using PlotlyJS
+# plot(scatter(x=1:10, y=rand(10)))
+
+# Required package: PlotlyJS.
+# You do not need using Plots or plotlyjs().
+
+#####
+# Method 3. Using the built-in Plotly backend
+#####
+# using Plots
+# plotly()
+# plot(1:10, rand(10))
+
+# Required package: Plots.
+
+
+#####
+# Plots.jl backend functions and required packages
+#####
+# Backend function	Function provided by	Backend package	Additional package required	Main purpose
+# gr()	Plots.jl	GR.jl	None (GR is a dependency)	Fast general scientific plotting
+# plotly()	Plots.jl	Built-in Plotly backend	None	Interactive browser plotting
+# plotlyjs()	Plots.jl	PlotlyJS.jl	PlotlyJS.jl	Interactive 2D/3D plotting
+# pythonplot()	Plots.jl	PythonPlot.jl	PythonPlot.jl	Python Matplotlib plotting
+# unicodeplots()	Plots.jl	UnicodePlots.jl	UnicodePlots.jl	Terminal-based plotting
+# pgfplotsx()	Plots.jl	PGFPlotsX.jl	PGFPlotsX.jl	LaTeX publication-quality plotting
+# inspectdr()	Plots.jl	InspectDR.jl	InspectDR.jl	Engineering and signal visualization
+# gaston()	Plots.jl	Gaston.jl	Gaston.jl	Gnuplot-based plotting
+# hdf5()	Plots.jl	HDF5.jl	HDF5.jl	Plot data storage and reconstruction
+
+#####
+# Backend selection commands
+#####
+# using Plots
+# gr()            # GR
+# plotly()        # Built-in Plotly
+# plotlyjs()      # PlotlyJS
+# pythonplot()    # Matplotlib
+# unicodeplots()  # UnicodePlots
+# pgfplotsx()     # PGFPlotsX
+# inspectdr()     # InspectDR
+# gaston()        # Gaston
+# hdf5()          # HDF5
+
+#####
+# 2. Legacy Plots.jl backend functions
+#####
+# Backend function	Function provided by	Backend package	Additional package required	Modern alternative
+# pyplot()	Plots.jl	PyPlot.jl	PyPlot.jl	pythonplot()
+# pgfplots()	Plots.jl	PGFPlots.jl	PGFPlots.jl	pgfplotsx()
+# gadfly()	Plots.jl	Gadfly.jl	Gadfly.jl	using Gadfly
+# bokeh()	Plots.jl	Bokeh.jl	Bokeh.jl	plotlyjs()
+# glvisualize()	Plots.jl	GLVisualize.jl	GLVisualize.jl	using GLMakie
+# winston()	Plots.jl	Winston.jl	Winston.jl	gr()
+# qwt()	Plots.jl	Qwt.jl	Qwt.jl	gr()
+# immerse()	Plots.jl	Immerse.jl	Immerse.jl	using GLMakie
+
+#####
+# Recommended replacement packages
+#####
+# Legacy package	Recommended package	Installation recommendation
+# PyPlot.jl	PythonPlot.jl	Keep both for backward compatibility
+# PGFPlots.jl	PGFPlotsX.jl	Install PGFPlotsX only
+# Gadfly.jl	Gadfly.jl	Keep as an independent plotting package
+# Bokeh.jl	PlotlyJS.jl	Install PlotlyJS only
+# GLVisualize.jl	GLMakie.jl	Install GLMakie only
+# Winston.jl	GR.jl	Install GR only
+# Qwt.jl	GR.jl	Install GR only
+# Immerse.jl	GLMakie.jl	Install GLMakie only
+
+
 ####################################################
 # julia plotting package
 # https://juliastats.org/
@@ -312,3 +415,8 @@ install_compatible("Javis")
 
 # Installation summary
 julia_install_report()
+
+# Return a failure status after all packages have been attempted.
+if abspath(PROGRAM_FILE) == abspath(@__FILE__) && !isempty(JULIA_INSTALL_FAILED)
+    exit(1)
+end
