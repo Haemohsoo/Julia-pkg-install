@@ -56,6 +56,8 @@ install_compatible("GR")
 # https://docs.juliaplots.org/latest/install/
 # https://github.com/JuliaPlots/Plots.jl
 # Plots: Unified plotting interface supporting multiple backends.
+# The package name is Plots; plot() is its plotting function.
+# A separate package named Plot is not required.
 install_compatible("Plots")
 # Load packages in your project when needed (avoids namespace conflicts): using Plots
 
@@ -76,11 +78,7 @@ install_compatible("StatsPlots")
 # using PyPlot
 # pyplot()
 
-# Note that you only need to add this if you need electron windows and
-# additional output formats,
-# https://docs.juliaplots.org/latest/install/
-# using PlotlyJS
-# using ORcA
+# Plotly packages are grouped in the dedicated Plotly section below.
 
 # https://github.com/samuelcolvin/Bokeh.jl
 # discontinued
@@ -117,11 +115,7 @@ install_compatible("UnicodePlots")
 # using Winston
 
 
-# Note that you only need to add this if you need electron windows and
-# additional output formats,
-# https://docs.juliaplots.org/latest/install/
-# using PlotlyJS
-# using ORcA
+# Plotly packages are grouped in the dedicated Plotly section below.
 
 # https://github.com/samuelcolvin/Bokeh.jl
 # discontinued
@@ -182,7 +176,14 @@ ENV["GKS_ENCODING"] = "utf-8"
 # Julia Pkg resolves versions compatible with the current Julia environment.
 # Individual failures are logged by install_compatible and do not stop this script.
 
+# ============================================================
 # Plotly interactive plotting and export
+# ============================================================
+# Plots supports plotly() and plotlyjs() backends.
+# Plotly.js is a JavaScript library; PlotlyJS is its Julia interface.
+# Plotly is a legacy online-service interface and is not required.
+# install_compatible("Plotly")
+
 # PlotlyJS: Interactive Plotly.js charts in Julia.
 install_compatible("PlotlyJS")
 
@@ -191,6 +192,9 @@ install_compatible("PlotlyBase")
 
 # PlotlyKaleido: Static image export for Plotly figures using Kaleido.
 install_compatible("PlotlyKaleido")
+
+# PlotlyLight: Lightweight Julia interface to Plotly.js for interactive charts.
+install_compatible("PlotlyLight")
 
 # Makie backends and grammar of graphics
 # CairoMakie: Makie backend for static raster and vector graphics.
