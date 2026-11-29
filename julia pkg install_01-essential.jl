@@ -24,7 +24,10 @@ install_compatible("Revise")
 
 # https://github.com/timholy/ProfileView.jl
 # ProfileView: Graphical visualization of Julia profiling results.
-install_compatible("ProfileView")
+# profileview is optional
+# f you primarily use Jupyter Notebook, you could replace 
+# ProfileView with ProfileCanvas to avoid the GTK dependency introduced by ProfileView.
+# install_compatible("ProfileView")
 # Load packages in your project when needed (avoids namespace conflicts): using ProfileView
 
 # https://github.com/JuliaPerf/PProf.jl
