@@ -8,57 +8,9 @@ println("Installing packages for Julia ", VERSION)
 
 # For general scientific plotting, the correct package is Plots, not Plot.
 
-# Plotly package differences
-# Package	Description
-# Plotly	Older interface to Plotly's online services, 
-#           both local rendering and integration with an online Plotly account,
-#           Running add Plotly in the Julia package manager automatically installs both PlotlyJS.jl and PlotlyBase.jl
-# PlotlyJS	Interactive Plotly.js visualization, Local visualization and general use:         
-# PlotlyBase	Core trace, layout and figure definitions
-#               PlotlyBase.jl -> PlotlyJS.jl -> Plotly.jl
-# PlotlyKaleido	Static image export, including PNG, SVG and PDF
-#               relies primarily on Kaleido_jll
-# PlotlyLight	Lightweight interface to Plotly.js
-#               PlotlyLight.jl has zero dependencies on PlotlyBase.jl, PlotlyJS.jl, or Plotly.jl. 
-#               It is an independent, lightweight wrapper around plotly.js built for 
-#               fast startup and minimal overhead
-# ORCA	Legacy static image export engine
 
 
-# using PlotlyJS: Uses the PlotlyJS package directly.
-# plotlyjs(): Selects PlotlyJS as the rendering backend of the Plots package.
-# must load Plots before calling plotlyjs()
-# plotlyjs() is a function provided by Plots.jl, not PlotlyJS.jl.
-# plotly() is also provided by Plots.jl
 
-#####
-# Method 1. Using Plots with the PlotlyJS backend
-#####
-# using Plots
-# plotlyjs()
-# plot(1:10, rand(10))
-
-
-# Required packages: Plots, PlotlyJS.
-# You do not need to explicitly call using PlotlyJS.
-
-#####
-# Method 2. Using PlotlyJS directly
-#####
-# using PlotlyJS
-# plot(scatter(x=1:10, y=rand(10)))
-
-# Required package: PlotlyJS.
-# You do not need using Plots or plotlyjs().
-
-#####
-# Method 3. Using the built-in Plotly backend
-#####
-# using Plots
-# plotly()
-# plot(1:10, rand(10))
-
-# Required package: Plots.
 
 
 #####
@@ -92,28 +44,28 @@ println("Installing packages for Julia ", VERSION)
 #####
 # 2. Legacy Plots.jl backend functions
 #####
-# Backend function	Function provided by	Backend package	Additional package required	Modern alternative
-# pyplot()	Plots.jl	PyPlot.jl	PyPlot.jl	pythonplot()
-# pgfplots()	Plots.jl	PGFPlots.jl	PGFPlots.jl	pgfplotsx()
-# gadfly()	Plots.jl	Gadfly.jl	Gadfly.jl	using Gadfly
-# bokeh()	Plots.jl	Bokeh.jl	Bokeh.jl	plotlyjs()
-# glvisualize()	Plots.jl	GLVisualize.jl	GLVisualize.jl	using GLMakie
-# winston()	Plots.jl	Winston.jl	Winston.jl	gr()
-# qwt()	Plots.jl	Qwt.jl	Qwt.jl	gr()
-# immerse()	Plots.jl	Immerse.jl	Immerse.jl	using GLMakie
+# Backend function	Function provided by Backend package	Additional package required	Modern alternative
+# pyplot()			Plots.jl								PyPlot.jl		PyPlot.jl	pythonplot()
+# pgfplots()		Plots.jl	PGFPlots.jl	PGFPlots.jl	pgfplotsx()
+# gadfly()			Plots.jl	Gadfly.jl	Gadfly.jl	using Gadfly
+# bokeh()			Plots.jl	Bokeh.jl	Bokeh.jl	plotlyjs()
+# glvisualize()		Plots.jl	GLVisualize.jl	GLVisualize.jl	using GLMakie
+# winston()			Plots.jl	Winston.jl	Winston.jl	gr()
+# qwt()				Plots.jl	Qwt.jl	Qwt.jl	gr()
+# immerse()			Plots.jl	Immerse.jl	Immerse.jl	using GLMakie
 
 #####
 # Recommended replacement packages
 #####
-# Legacy package	Recommended package	Installation recommendation
-# PyPlot.jl	PythonPlot.jl	Keep both for backward compatibility
-# PGFPlots.jl	PGFPlotsX.jl	Install PGFPlotsX only
-# Gadfly.jl	Gadfly.jl	Keep as an independent plotting package
-# Bokeh.jl	PlotlyJS.jl	Install PlotlyJS only
-# GLVisualize.jl	GLMakie.jl	Install GLMakie only
-# Winston.jl	GR.jl	Install GR only
-# Qwt.jl	GR.jl	Install GR only
-# Immerse.jl	GLMakie.jl	Install GLMakie only
+# Legacy package	Recommended package		Installation recommendation
+# PyPlot.jl			PythonPlot.jl			Keep both for backward compatibility
+# PGFPlots.jl		PGFPlotsX.jl			Install PGFPlotsX only
+# Gadfly.jl			Gadfly.jl				Keep as an independent plotting package
+# Bokeh.jl			PlotlyJS.jl				Install PlotlyJS only
+# GLVisualize.jl	GLMakie.jl				Install GLMakie only
+# Winston.jl		GR.jl					Install GR only
+# Qwt.jl			GR.jl					Install GR only
+# Immerse.jl		GLMakie.jl				Install GLMakie only
 
 
 ####################################################
@@ -163,6 +115,9 @@ install_compatible("GR")
 # ] up GR
 # histogram(randn(10000))
 
+#############################################################################
+# Plots related
+#############################################################################
 # https://docs.juliaplots.org/latest/install/
 # https://github.com/JuliaPlots/Plots.jl
 # Plots: Unified plotting interface supporting multiple backends.
@@ -182,7 +137,9 @@ install_compatible("StatsPlots")
 # Load packages in your project when needed (avoids namespace conflicts): using PyCall
 
 
-
+###############################
+# How to use Plots backend
+###############################
 
 # https://docs.juliaplots.org/latest/install/
 # using PyPlot
@@ -278,33 +235,96 @@ install_compatible("Makie")
 # https://github.com/JuliaPlots/Plots.jl/issues/791
 ENV["GKS_ENCODING"] = "utf-8"
 
-####################################################
-# Additional recommended packages (optional; uncomment to install)
 
-####################################################
-# Additional recommended packages - enabled
+
 # Julia Pkg resolves versions compatible with the current Julia environment.
 # Individual failures are logged by install_compatible and do not stop this script.
 
-# ============================================================
-# Plotly interactive plotting and export
-# ============================================================
+####################################################
+# Plotly related packages
+####################################################
+# Plotly package differences
+# Package		Description
+# Plotly		Older interface to Plotly's online services, 
+#           	both local rendering and integration with an online Plotly account,
+#           	Running add Plotly in the Julia package manager automatically installs both PlotlyJS.jl
+#                  and PlotlyBase.jl
+# PlotlyJS		Interactive Plotly.js visualization, Local visualization and general use:         
+# PlotlyBase	Core trace, layout and figure definitions
+#               PlotlyBase.jl -> PlotlyJS.jl -> Plotly.jl
+# PlotlyKaleido	Static image export, including PNG, SVG and PDF
+#               relies primarily on Kaleido_jll
+# PlotlyLight	Lightweight interface to Plotly.js
+#               PlotlyLight.jl has zero dependencies on PlotlyBase.jl, PlotlyJS.jl, or Plotly.jl. 
+#               It is an independent, lightweight wrapper around plotly.js built for 
+#               fast startup and minimal overhead
+# ORCA	Legacy static image export engine
+
+# using PlotlyJS: Uses the PlotlyJS package directly.
+# plotlyjs(): Selects PlotlyJS as the rendering backend of the Plots package.
+# must load Plots before calling plotlyjs()
+# plotlyjs() is a function provided by Plots.jl, not PlotlyJS.jl.
+# plotly() is also provided by Plots.jl
+
+# Required package: Plots.
+
+
 # Plots supports plotly() and plotlyjs() backends.
 # Plotly.js is a JavaScript library; PlotlyJS is its Julia interface.
-# Plotly is a legacy online-service interface and is not required.
-# install_compatible("Plotly")
+
+# PlotlyBase: Core Plotly chart data structures and layout definitions.
+install_compatible("PlotlyBase")
 
 # PlotlyJS: Interactive Plotly.js charts in Julia.
 install_compatible("PlotlyJS")
 
-# PlotlyBase: Core Plotly chart data structures and layout definitions.
-install_compatible("PlotlyBase")
+# Plotly is a legacy online-service interface and is not required.
+# installs PlotlyJS and PlotlyBase
+install_compatible("Plotly")
 
 # PlotlyKaleido: Static image export for Plotly figures using Kaleido.
 install_compatible("PlotlyKaleido")
 
 # PlotlyLight: Lightweight Julia interface to Plotly.js for interactive charts.
 install_compatible("PlotlyLight")
+
+###############################
+# How to use plotly
+###############################
+
+#####
+# Method 1. Using Plots with the PlotlyJS backend
+#####
+# using Plots
+# 1. List all available backend names
+# println(Plots.backends())
+# plotlyjs()
+# plot(1:10, rand(10))
+
+
+# Required packages: Plots, PlotlyJS.
+# You do not need to explicitly call using PlotlyJS.
+
+#####
+# Method 2. Using PlotlyJS directly
+#####
+# using PlotlyJS
+# plot(scatter(x=1:10, y=rand(10)))
+
+# Required package: PlotlyJS.
+# You do not need using Plots or plotlyjs().
+
+#####
+# Method 3. Using the built-in Plotly backend
+#####
+# using Plots
+# plotly()
+# plot(1:10, rand(10))
+
+
+####################################################
+# Additional recommended packages (optional; uncomment to install)
+####################################################
 
 # Makie backends and grammar of graphics
 # CairoMakie: Makie backend for static raster and vector graphics.
