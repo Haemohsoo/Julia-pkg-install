@@ -1,47 +1,213 @@
-# Shared package installer for Julia 1.13.3 and other Julia versions.
-# Julia's resolver checks package and dependency compatibility with VERSION.
+# Shared Julia installer: resolve, update, precompile and verify.
 using Pkg
+using Dates
 
 if !isdefined(@__MODULE__, :JULIA_INSTALL_ATTEMPTED)
 const JULIA_INSTALL_ATTEMPTED = Set{String}()
 const JULIA_INSTALL_FAILED = String[]
 const JULIA_INSTALL_SKIPPED = String[]
+const JULIA_INSTALL_READY = String[]
+const JULIA_INSTALL_VERIFIED = String[]
+const JULIA_INSTALL_WARNINGS = String[]
+
+function prepare_global_project()
+    isempty(DEPOT_PATH) && error("No Julia depot configured")
+    project = joinpath(first(DEPOT_PATH), "environments", "v$(VERSION.major).$(VERSION.minor)")
+    Pkg.activate(project)
+    println("[PROJECT] ", Base.active_project())
+    println("[DEPOT] ", DEPOT_PATH)
+    println("[LOAD_PATH] ", LOAD_PATH)
+    backup = joinpath(project, "installer_backups", Dates.format(now(), "yyyymmdd-HHMMSS-sss"))
+    if isdir(project)
+        for file in readdir(project)
+            if occursin(r"^(Julia)?(Project|Manifest)(-v[0-9.]+)?\.toml$", file)
+                mkpath(backup)
+                cp(joinpath(project, file), joinpath(backup, file))
+            end
+        end
+    end
+    println("[BACKUP] ", isdir(backup) ? backup : "No existing project files")
+    # Avoid repeated whole-environment automatic precompilation after each update.
+    ENV["JULIA_PKG_PRECOMPILE_AUTO"] = "0"
+end
 
 function install_compatible(name::AbstractString; min_julia=v"1.6.0", max_julia=nothing)
     pkg = String(name)
     if VERSION < min_julia || (max_julia !== nothing && VERSION >= max_julia)
-        println("[SKIP] ", pkg, ": Julia ", VERSION, " outside requested range")
+        println("[SKIP] ", pkg, ": Julia version outside requested range")
         push!(JULIA_INSTALL_SKIPPED, pkg)
         return false
     end
-    if pkg in JULIA_INSTALL_ATTEMPTED
-        println("[SKIP] ", pkg, ": already processed in this session")
-        return true
-    end
+    pkg in JULIA_INSTALL_ATTEMPTED && return pkg in JULIA_INSTALL_READY
     push!(JULIA_INSTALL_ATTEMPTED, pkg)
-    try
-        # Pkg.dependencies() includes direct and transitive dependencies.
-        # Only direct project dependencies count as explicitly installed.
-        project = Pkg.project()
-        if haskey(project.dependencies, pkg)
-            println("[SKIP] ", pkg, ": already a direct dependency")
-            return true
+    original = dirname(Base.active_project())
+    ok = staged_transaction(original, "install-" * pkg) do stage
+        if haskey(Pkg.project().dependencies, pkg)
+            println("\n[UPDATE] ", pkg)
+            Pkg.update(pkg)
+        else
+            println("\n[INSTALL] ", pkg)
+            Pkg.add(Pkg.PackageSpec(name=pkg))
         end
-        println("[INSTALL] ", pkg, " on Julia ", VERSION)
-        # Do not pin an arbitrary package version. Pkg resolves compatible versions.
-        Pkg.add(Pkg.PackageSpec(name=pkg))
-        return true
-    catch err
-        push!(JULIA_INSTALL_FAILED, pkg)
-        @warn "Package installation failed; continuing" package=pkg julia_version=string(VERSION) exception=(err, catch_backtrace())
-        return false
+        protect_versions()
+        verify_package(pkg) || error("Package import failed: $pkg")
+    end
+    push!(ok ? JULIA_INSTALL_READY : JULIA_INSTALL_FAILED, pkg)
+    return ok
+end
+
+function installed_names()
+    Set(info.name for info in values(Pkg.dependencies()))
+end
+
+function verify_package(pkg::String)
+    # Fresh process avoids reusing modules loaded before dependency updates.
+    code = "using Pkg; Pkg.precompile(ARGS[1]; strict=true); Base.require(Main, Symbol(ARGS[1])); println(\"[IMPORT OK] \", ARGS[1])"
+    project = dirname(Base.active_project())
+    cmd = `$(Base.julia_cmd()) --startup-file=no --project=$project --color=no -e $code $pkg`
+    return success(addenv(cmd, "JULIA_LOAD_PATH" => (Sys.iswindows() ? "@;@stdlib" : "@:@stdlib")))
+end
+
+const REPAIR_GROUP = ["ModelingToolkit", "Symbolics", "MeshViz", "UnitfulRecipes", "StatsPlots", "PairPlots", "Unitful", "Latexify", "Plots", "PlotlyJS", "PlotlyBase", "WebIO", "WebSockets", "Blink"]
+const WORKING_VERSIONS = Dict("Unitful"=>v"1.29.0", "Latexify"=>v"0.16.17", "Plots"=>v"1.41.9", "Blink"=>v"0.12.9", "WebSockets"=>v"1.6.0")
+
+project_files(dir) = !isdir(dir) ? String[] : filter(f -> occursin(r"^(Julia)?(Project|Manifest)(-v[0-9.]+)?\.toml$", f), readdir(dir))
+
+function child_test(project, code)
+    cmd = `$(Base.julia_cmd()) --startup-file=no --project=$project --color=no -e $code`
+    return success(addenv(cmd, "JULIA_LOAD_PATH" => (Sys.iswindows() ? "@;@stdlib" : "@:@stdlib")))
+end
+
+function verify_plotting(; required=false)
+    direct = Pkg.project().dependencies
+    if !all(n -> haskey(direct, n), ["IJulia", "Plots", "PlotlyJS"])
+        println("[SKIP] Plot test requires direct IJulia, Plots and PlotlyJS")
+        return !required
+    end
+    println("[TEST] IJulia + Plots + PlotlyJS (no frontend)")
+    child_test(dirname(Base.active_project()), "using IJulia, Plots, PlotlyJS; Plots.plotlyjs(); p=Plots.plot(sin, 0, 2*pi); println(\"[PLOT OBJECT OK]\")")
+end
+
+# Minimum tested versions for the Julia 1.13 series; newer versions are allowed.
+# Other Julia series use normal resolver constraints and runtime tests.
+function protect_versions()
+    VERSION.major == 1 && VERSION.minor == 13 || return
+    for info in values(Pkg.dependencies())
+        if haskey(WORKING_VERSIONS, info.name)
+            minimum = WORKING_VERSIONS[info.name]
+            println("[VERSION] ", info.name, " ", info.version, " (minimum tested: ", minimum, ")")
+            info.version !== nothing && info.version >= minimum ||
+                error("Protected dependency $(info.name) must be at least $minimum")
+        end
     end
 end
 
-function julia_install_report()
-    println("Julia version: ", VERSION)
-    println("Failed packages: ", isempty(JULIA_INSTALL_FAILED) ? "none" : join(JULIA_INSTALL_FAILED, ", "))
-    println("Version-skipped packages: ", isempty(JULIA_INSTALL_SKIPPED) ? "none" : join(JULIA_INSTALL_SKIPPED, ", "))
+function staged_transaction(operation, original, label)
+    mkpath(original)
+    files = project_files(original)
+    for f in files
+        t = read(joinpath(original, f), String)
+        if occursin(r"(?m)^\s*path\s*=", t) || occursin(r"(?m)^\[workspace\]", t) || occursin(r"(?m)^\[sources\]", t)
+            @error "Path dependencies or workspace/sources detected; transaction refused"
+            return false
+        end
+    end
+    backuproot = joinpath(original, "installer_backups")
+    mkpath(backuproot)
+    backup = mktempdir(backuproot; prefix="transaction-", cleanup=false)
+    for f in files
+        cp(joinpath(original,f), joinpath(backup,f))
+    end
+    println("[BACKUP] ", backup)
+    mktempdir(original; prefix="install-stage-") do stage
+        committed = false
+        try
+            for f in files
+                cp(joinpath(original,f), joinpath(stage,f))
+            end
+            Pkg.activate(stage)
+            println("[STAGED] ", label)
+            operation(stage)
+            protect_versions()
+            child_test(stage, "using Pkg; Pkg.precompile(; strict=true)") || error("Staged strict precompile failed")
+            verify_plotting() || error("Staged plotting test failed")
+            Pkg.activate(original)
+            project_files(original) == files || error("Global project file set changed")
+            all(f -> read(joinpath(original,f)) == read(joinpath(backup,f)), files) || error("Global project changed")
+            committed = true
+            stagedfiles = project_files(stage)
+            for f in setdiff(files, stagedfiles)
+                rm(joinpath(original,f))
+            end
+            for f in stagedfiles
+                cp(joinpath(stage,f), joinpath(original,f); force=true)
+            end
+            Pkg.activate(original)
+            child_test(original, "using Pkg; Pkg.precompile(; strict=true)") || error("Global strict precompile failed")
+            verify_plotting() || error("Global plotting test failed")
+            println("[ACCEPTED] ", label)
+            return true
+        catch err
+            if committed
+                for f in setdiff(project_files(original), files)
+                    rm(joinpath(original,f))
+                end
+                for f in files
+                    cp(joinpath(backup,f), joinpath(original,f); force=true)
+                end
+                println("[ROLLBACK] Global TOML files restored")
+            else
+                println("[REJECTED] Global TOML files unchanged")
+            end
+            err isa InterruptException && rethrow()
+            @error "Transaction failed" operation=label exception=(err, catch_backtrace())
+            return false
+        finally
+            Pkg.activate(original)
+        end
+    end
 end
 
+function repair_plot_dependencies(; required=false)
+    original = dirname(Base.active_project())
+    staged_transaction(original, "plot-repair") do stage
+        group = filter(n -> n in installed_names(), REPAIR_GROUP)
+        println("[STAGED UPDATE] ", join(group, ", "))
+        isempty(group) || Pkg.update(group; mode=Pkg.PKGMODE_MANIFEST)
+        protect_versions()
+        verify_plotting(; required=required) || error("Plotting test failed")
+    end
+end
+
+function julia_install_report(; plotting=false)
+    for pkg in JULIA_INSTALL_READY
+        println("\n[VERIFY] ", pkg)
+        try
+            if verify_package(pkg)
+                push!(JULIA_INSTALL_VERIFIED, pkg)
+            else
+                push!(JULIA_INSTALL_FAILED, pkg)
+            end
+        catch err
+            err isa InterruptException && rethrow()
+            push!(JULIA_INSTALL_FAILED, pkg)
+            @warn "Verification failed" package=pkg exception=(err, catch_backtrace())
+        end
+    end
+    if plotting && !verify_plotting()
+        push!(JULIA_INSTALL_FAILED, "Plotting smoke test")
+    end
+    println("\n[COMPATIBILITY STATUS]")
+    if !isempty(JULIA_INSTALL_READY)
+        Pkg.status(JULIA_INSTALL_READY; mode=Pkg.PKGMODE_MANIFEST, outdated=true)
+    end
+    println("\n========== INSTALLATION REPORT ==========")
+    println("Julia version: ", VERSION)
+    println("Verified: ", isempty(JULIA_INSTALL_VERIFIED) ? "none" : join(JULIA_INSTALL_VERIFIED, ", "))
+    println("Failed: ", isempty(JULIA_INSTALL_FAILED) ? "none" : join(unique(JULIA_INSTALL_FAILED), ", "))
+    println("Skipped: ", isempty(JULIA_INSTALL_SKIPPED) ? "none" : join(JULIA_INSTALL_SKIPPED, ", "))
+    println("Warnings: ", isempty(JULIA_INSTALL_WARNINGS) ? "none" : join(JULIA_INSTALL_WARNINGS, ", "))
+end
+
+prepare_global_project()
 end # helper already loaded

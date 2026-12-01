@@ -441,7 +441,7 @@ install_compatible("DataVoyager")
 install_compatible("Javis")
 
 # Installation summary
-julia_install_report()
+julia_install_report(; plotting=true)
 
 # Return a failure status after all packages have been attempted.
 if abspath(PROGRAM_FILE) == abspath(@__FILE__) && !isempty(JULIA_INSTALL_FAILED)
