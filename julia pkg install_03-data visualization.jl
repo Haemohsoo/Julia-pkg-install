@@ -10,11 +10,18 @@ println("Installing packages for Julia ", VERSION)
 
 # Plotly package differences
 # Package	Description
-# Plotly	Older interface to Plotly's online services
-# PlotlyJS	Interactive Plotly.js visualization#
+# Plotly	Older interface to Plotly's online services, 
+#           both local rendering and integration with an online Plotly account,
+#           Running add Plotly in the Julia package manager automatically installs both PlotlyJS.jl and PlotlyBase.jl
+# PlotlyJS	Interactive Plotly.js visualization, Local visualization and general use:         
 # PlotlyBase	Core trace, layout and figure definitions
+#               PlotlyBase.jl -> PlotlyJS.jl -> Plotly.jl
 # PlotlyKaleido	Static image export, including PNG, SVG and PDF
+#               relies primarily on Kaleido_jll
 # PlotlyLight	Lightweight interface to Plotly.js
+#               PlotlyLight.jl has zero dependencies on PlotlyBase.jl, PlotlyJS.jl, or Plotly.jl. 
+#               It is an independent, lightweight wrapper around plotly.js built for 
+#               fast startup and minimal overhead
 # ORCA	Legacy static image export engine
 
 
