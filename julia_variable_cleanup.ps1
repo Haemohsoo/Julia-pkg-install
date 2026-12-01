@@ -15,15 +15,11 @@ function Read-PathValue($Scope) {
     } finally { if ($key) { $key.Close() } }
 }
 try {
-    $config = Join-Path $PSScriptRoot 'winpython_install_para1.bat'
+    $config = Join-Path $PSScriptRoot 'winpython_install_para1.ps1'
     if (!(Test-Path -LiteralPath $config -PathType Leaf)) { throw "Missing configuration: $config" }
-    # Run configuration in a child CMD; do not modify persistent variables.
-    Push-Location $PSScriptRoot
-    try { $output = & $env:ComSpec /d /c 'call winpython_install_para1.bat >nul && set JULIA_BASE_PATH' } finally { Pop-Location }
-    if ($LASTEXITCODE -ne 0) { throw 'Cannot read JULIA_BASE_PATH.' }
-    $line = @($output | Where-Object { $_ -match '^JULIA_BASE_PATH=' })
-    if ($line.Count -ne 1) { throw 'JULIA_BASE_PATH not found or ambiguous.' }
-    $base = [IO.Path]::GetFullPath(($line[0] -split '=',2)[1].Trim('"')).TrimEnd('\')
+    . $config
+    if (-not $JULIA_BASE_PATH) { throw 'JULIA_BASE_PATH is not defined.' }
+    $base = [IO.Path]::GetFullPath($JULIA_BASE_PATH).TrimEnd('\')
     if (!(Test-Path -LiteralPath $base -PathType Container)) { throw "Julia base folder not found: $base" }
     $admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
     $form = New-Object Windows.Forms.Form
