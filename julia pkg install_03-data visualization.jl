@@ -396,7 +396,12 @@ install_compatible("PythonPlot")
 install_compatible("MakiePublication")
 
 # GMT: Geospatial analysis and mapping through Generic Mapping Tools.
-install_compatible("GMT")
+if recovery_mode() && get(ENV, "JULIA_RECOVER_GMT", "0") != "1"
+    println("[DEFERRED] GMT: optional native build; install separately after recovery")
+    push!(JULIA_INSTALL_SKIPPED, "GMT (deferred)")
+else
+    install_compatible("GMT")
+end
 
 # Luxor: Two-dimensional vector drawing and graphics generation.
 install_compatible("Luxor")

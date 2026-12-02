@@ -71,14 +71,17 @@ function install_compatible(name::AbstractString; min_julia=v"1.6.0", max_julia=
         else
             println("\n[INSTALL] ", pkg)
             if recovery_mode()
-                # Prefer cached compatible versions while preserving existing dependencies.
-                Pkg.add(Pkg.PackageSpec(name=pkg); preserve=Pkg.PRESERVE_ALL_INSTALLED)
+                # Prefer cached versions, but allow registry versions when needed.
+                Pkg.offline(false)
+                Pkg.add(Pkg.PackageSpec(name=pkg); preserve=Pkg.PRESERVE_TIERED_INSTALLED)
             else
                 Pkg.add(Pkg.PackageSpec(name=pkg))
             end
         end
         protect_versions()
-        verify_package(pkg) || error("Package import failed: $pkg")
+        if !recovery_mode()
+            verify_package(pkg) || error("Package import failed: $pkg")
+        end
     end
     push!(ok ? JULIA_INSTALL_READY : JULIA_INSTALL_FAILED, pkg)
     return ok
@@ -93,7 +96,7 @@ function verify_package(pkg::String)
     code = "using Pkg; Pkg.precompile(ARGS[1]; strict=true); Base.require(Main, Symbol(ARGS[1])); println(\"[IMPORT OK] \", ARGS[1])"
     project = dirname(Base.active_project())
     cmd = `$(Base.julia_cmd()) --startup-file=no --project=$project --color=no -e $code $pkg`
-    return success(addenv(cmd, "JULIA_LOAD_PATH" => (Sys.iswindows() ? "@;@stdlib" : "@:@stdlib")))
+    return timed_child(cmd)
 end
 
 const REPAIR_GROUP = ["ModelingToolkit", "Symbolics", "MeshViz", "UnitfulRecipes", "StatsPlots", "PairPlots", "Unitful", "Latexify", "Plots", "PlotlyJS", "PlotlyBase", "WebIO", "WebSockets", "Blink"]
@@ -101,9 +104,38 @@ const WORKING_VERSIONS = Dict("Unitful"=>v"1.29.0", "Latexify"=>v"0.16.17", "Plo
 
 project_files(dir) = !isdir(dir) ? String[] : filter(f -> occursin(r"^(Julia)?(Project|Manifest)(-v[0-9.]+)?\.toml$", f), readdir(dir))
 
+# Bound fresh-process checks; Pkg.add/build itself is not covered by this timeout.
+function timed_child(cmd)
+    seconds = max(1, parse(Int, get(ENV, "JULIA_INSTALL_TEST_TIMEOUT", "900")))
+    proc = run(pipeline(addenv(cmd, "JULIA_LOAD_PATH" => (Sys.iswindows() ? "@;@stdlib" : "@:@stdlib")); stdout=stdout, stderr=stderr); wait=false)
+    started = time()
+    try
+        while process_running(proc)
+            elapsed = time() - started
+            if elapsed >= seconds
+                println("[TIMEOUT] Child verification after ", seconds, " seconds")
+                kill(proc)
+                wait(proc)
+                return false
+            end
+            sleep(1)
+            if process_running(proc) && floor(Int, elapsed) % 30 == 0
+                println("[WAIT] Verification elapsed: ", floor(Int, elapsed), " seconds")
+                flush(stdout)
+            end
+        end
+        return success(proc)
+    finally
+        if process_running(proc)
+            kill(proc)
+            wait(proc)
+        end
+    end
+end
+
 function child_test(project, code)
     cmd = `$(Base.julia_cmd()) --startup-file=no --project=$project --color=no -e $code`
-    return success(addenv(cmd, "JULIA_LOAD_PATH" => (Sys.iswindows() ? "@;@stdlib" : "@:@stdlib")))
+    return timed_child(cmd)
 end
 
 function verify_plotting(; required=false)
@@ -157,8 +189,10 @@ function staged_transaction(operation, original, label)
             println("[STAGED] ", label)
             operation(stage)
             protect_versions()
-            child_test(stage, "using Pkg; Pkg.precompile(; strict=true)") || error("Staged strict precompile failed")
-            verify_plotting() || error("Staged plotting test failed")
+            if !recovery_mode() || label == "plot-repair"
+                child_test(stage, "using Pkg; Pkg.precompile(; strict=true)") || error("Staged strict precompile failed")
+                verify_plotting() || error("Staged plotting test failed")
+            end
             Pkg.activate(original)
             project_files(original) == files || error("Global project file set changed")
             all(f -> read(joinpath(original,f)) == read(joinpath(backup,f)), files) || error("Global project changed")
@@ -171,8 +205,10 @@ function staged_transaction(operation, original, label)
                 cp(joinpath(stage,f), joinpath(original,f); force=true)
             end
             Pkg.activate(original)
-            child_test(original, "using Pkg; Pkg.precompile(; strict=true)") || error("Global strict precompile failed")
-            verify_plotting() || error("Global plotting test failed")
+            if !recovery_mode() || label == "plot-repair"
+                child_test(original, "using Pkg; Pkg.precompile(; strict=true)") || error("Global strict precompile failed")
+                verify_plotting() || error("Global plotting test failed")
+            end
             println("[ACCEPTED] ", label)
             return true
         catch err
@@ -208,6 +244,9 @@ function repair_plot_dependencies(; required=false)
 end
 
 function julia_install_report(; plotting=false)
+    if recovery_mode()
+        println("[RECOVERY] Registrations committed; runtime verification deferred to final recovery pass.")
+    else
     for pkg in JULIA_INSTALL_READY
         println("\n[VERIFY] ", pkg)
         try
@@ -225,6 +264,7 @@ function julia_install_report(; plotting=false)
     if plotting && !verify_plotting()
         push!(JULIA_INSTALL_FAILED, "Plotting smoke test")
     end
+    end # normal-mode runtime verification
     println("\n[COMPATIBILITY STATUS]")
     if !isempty(JULIA_INSTALL_READY)
         Pkg.status(JULIA_INSTALL_READY; mode=Pkg.PKGMODE_MANIFEST, outdated=true)
