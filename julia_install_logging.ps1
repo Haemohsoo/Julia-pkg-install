@@ -20,11 +20,14 @@ try {
     . (Join-Path $PSScriptRoot 'winpython_install_para1.ps1')
     if (-not $JULIA_BASE_PATH) { throw 'JULIA_BASE_PATH is not defined.' }
     $env:JULIA_DEPOT_PATH = Join-Path $JULIA_BASE_PATH '.Julia'
+    $env:JULIA_INSTALL_DEPOT = $env:JULIA_DEPOT_PATH
+    $env:IJULIA_NODEFAULTKERNEL = '1'
     $env:JULIA_PROJECT = '@v#.#'
     $env:JULIA_LOAD_PATH = '@;@v#.#;@stdlib'
     $env:JULIA_PKG_PRECOMPILE_AUTO = '0'
     Write-Log "[JULIA_DEPOT_PATH] $env:JULIA_DEPOT_PATH"
     Write-Log "[JULIA_EXE] $exe"
+    Write-Log "[RECOVERY] $env:JULIA_INSTALL_RECOVERY"
     if (-not (Test-Path -LiteralPath $scriptPath -PathType Leaf)) { throw "Julia script not found: $scriptPath" }
     Set-Location -LiteralPath (Split-Path -Parent $scriptPath)
     # Native stderr must not terminate the pipeline in Windows PowerShell.

@@ -1,5 +1,9 @@
-using Pkg
-Pkg.activate(joinpath(first(DEPOT_PATH), "environments", "v$(VERSION.major).$(VERSION.minor)"))
+include(joinpath(@__DIR__, "julia_pkg_install_helper.jl"))
+println("[DIRECT DEPENDENCIES]")
+Pkg.status()
+for name in ("IJulia", "Plots", "PlotlyJS", "RCall")
+    println("[PACKAGE] ", name, ": ", get(Pkg.project().dependencies, name, "NOT REGISTERED"), " | ", Base.find_package(name))
+end
 println("[PROJECT] ", Base.active_project())
 Pkg.status(; mode=Pkg.PKGMODE_MANIFEST, outdated=true)
 for name in ["Unitful", "UnitfulLatexify", "Latexify", "Plots", "ModelingToolkit", "Symbolics", "MeshViz", "UnitfulRecipes", "StatsPlots", "PairPlots"]

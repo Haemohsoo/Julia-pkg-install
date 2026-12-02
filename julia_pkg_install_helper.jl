@@ -10,10 +10,28 @@ const JULIA_INSTALL_READY = String[]
 const JULIA_INSTALL_VERIFIED = String[]
 const JULIA_INSTALL_WARNINGS = String[]
 
+recovery_mode() = get(ENV, "JULIA_INSTALL_RECOVERY", "0") == "1"
+
 function prepare_global_project()
+    # Direct Julia invocations must use the same depot as the Windows launchers.
+    if Sys.iswindows()
+        depot = normpath(get(ENV, "JULIA_INSTALL_DEPOT", raw"D:\Julia\.Julia"))
+        mkpath(depot)
+        empty!(DEPOT_PATH); push!(DEPOT_PATH, depot)
+        ENV["JULIA_DEPOT_PATH"] = depot
+        empty!(LOAD_PATH); append!(LOAD_PATH, ["@", "@v#.#", "@stdlib"])
+        ENV["JULIA_LOAD_PATH"] = "@;@v#.#;@stdlib"
+    end
     isempty(DEPOT_PATH) && error("No Julia depot configured")
     project = joinpath(first(DEPOT_PATH), "environments", "v$(VERSION.major).$(VERSION.minor)")
     Pkg.activate(project)
+    ENV["JULIA_PROJECT"] = project
+    ENV["IJULIA_NODEFAULTKERNEL"] = "1"
+    println("[MODE] ", recovery_mode() ? "RECOVERY (no requested upgrades)" : "INSTALL / UPDATE")
+    println("[DIRECT DEPENDENCIES] ", length(Pkg.project().dependencies))
+    if length(Pkg.project().dependencies) <= 1
+        println("[NOTICE] Global project is empty or nearly empty; cached files alone are not registered packages.")
+    end
     println("[PROJECT] ", Base.active_project())
     println("[DEPOT] ", DEPOT_PATH)
     println("[LOAD_PATH] ", LOAD_PATH)
@@ -40,6 +58,11 @@ function install_compatible(name::AbstractString; min_julia=v"1.6.0", max_julia=
     end
     pkg in JULIA_INSTALL_ATTEMPTED && return pkg in JULIA_INSTALL_READY
     push!(JULIA_INSTALL_ATTEMPTED, pkg)
+    if recovery_mode() && haskey(Pkg.project().dependencies, pkg)
+        println("[REUSE] ", pkg, " (already registered; no upgrade)")
+        push!(JULIA_INSTALL_READY, pkg)
+        return true
+    end
     original = dirname(Base.active_project())
     ok = staged_transaction(original, "install-" * pkg) do stage
         if haskey(Pkg.project().dependencies, pkg)
@@ -47,7 +70,12 @@ function install_compatible(name::AbstractString; min_julia=v"1.6.0", max_julia=
             Pkg.update(pkg)
         else
             println("\n[INSTALL] ", pkg)
-            Pkg.add(Pkg.PackageSpec(name=pkg))
+            if recovery_mode()
+                # Prefer cached compatible versions while preserving existing dependencies.
+                Pkg.add(Pkg.PackageSpec(name=pkg); preserve=Pkg.PRESERVE_ALL_INSTALLED)
+            else
+                Pkg.add(Pkg.PackageSpec(name=pkg))
+            end
         end
         protect_versions()
         verify_package(pkg) || error("Package import failed: $pkg")
@@ -203,6 +231,8 @@ function julia_install_report(; plotting=false)
     end
     println("\n========== INSTALLATION REPORT ==========")
     println("Julia version: ", VERSION)
+    println("Global project: ", Base.active_project())
+    println("Direct dependencies: ", length(Pkg.project().dependencies))
     println("Verified: ", isempty(JULIA_INSTALL_VERIFIED) ? "none" : join(JULIA_INSTALL_VERIFIED, ", "))
     println("Failed: ", isempty(JULIA_INSTALL_FAILED) ? "none" : join(unique(JULIA_INSTALL_FAILED), ", "))
     println("Skipped: ", isempty(JULIA_INSTALL_SKIPPED) ? "none" : join(JULIA_INSTALL_SKIPPED, ", "))

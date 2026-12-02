@@ -23,7 +23,32 @@ install_compatible("PyCall")
 # R interoperability
 # RCall requires a separately installed, compatible R environment.
 # RCall: Interoperability with the R language and its packages.
-install_compatible("RCall")
+# RCall: Access R packages (ggplot2, ggpubr, ggsci, scico, patchwork) from Julia.
+# Use the existing R installation rather than installing a separate R runtime.
+let r_home = raw"D:\R\R-4.6.2"
+    if isfile(joinpath(r_home, "bin", "Rscript.exe"))
+        ENV["R_HOME"] = r_home
+        install_compatible("RCall") || @warn "RCall installation failed"
+        # Advisory runtime verification; do not load RCall into the installer process.
+        try
+            probe = """
+                using RCall
+                println(rcopy(reval("R.version.string")))
+                println(rcopy(reval(".libPaths()")))
+                for pkg in ("ggplot2", "ggpubr", "ggsci", "scico", "patchwork")
+                    ok = rcopy(rcall(:requireNamespace, pkg; quietly=true))
+                    println(ok ? "[R PACKAGE OK] " : "[R PACKAGE MISSING] ", pkg)
+                end
+                """
+            project = dirname(Base.active_project())
+            run(`$(Base.julia_cmd()) --project=$project --startup-file=no -e $probe`)
+        catch err
+            @warn "RCall runtime verification failed" exception=err
+        end
+    else
+        @warn "R installation not found; skipping RCall" r_home
+    end
+end
 
 # Java interoperability
 # JavaCall requires a compatible Java/JVM installation and may have

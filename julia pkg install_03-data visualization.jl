@@ -382,32 +382,7 @@ install_compatible("PairPlots")
 # TidierPlots: ggplot2-inspired plotting syntax for Julia.
 install_compatible("TidierPlots")
 
-# RCall: Access R packages (ggplot2, ggpubr, ggsci, scico, patchwork) from Julia.
-# Use the existing R installation rather than installing a separate R runtime.
-let r_home = raw"D:\R\R-4.6.2"
-    if isfile(joinpath(r_home, "bin", "Rscript.exe"))
-        ENV["R_HOME"] = r_home
-        install_compatible("RCall")
-        # Advisory runtime verification; do not load RCall into the installer process.
-        try
-            probe = """
-                using RCall
-                println(rcopy(reval("R.version.string")))
-                println(rcopy(reval(".libPaths()")))
-                for pkg in ("ggplot2", "ggpubr", "ggsci", "scico", "patchwork")
-                    ok = rcopy(rcall(:requireNamespace, pkg; quietly=true))
-                    println(ok ? "[R PACKAGE OK] " : "[R PACKAGE MISSING] ", pkg)
-                end
-                """
-            project = dirname(Base.active_project())
-            run(`$(Base.julia_cmd()) --project=$project --startup-file=no -e $probe`)
-        catch err
-            @warn "RCall runtime verification failed" exception=err
-        end
-    else
-        @warn "R installation not found; skipping RCall" r_home
-    end
-end
+# RCall is installed and verified by julia pkg install_05-languages.jl.
 
 # Additional scientific visualization packages (2026 recommendations)
 # PythonPlot uses PythonCall, while the existing PyPlot uses PyCall.
