@@ -1,3 +1,13 @@
+# Require an elevated Windows process before loading the installation helper.
+if Sys.iswindows()
+    is_admin = ccall((:IsUserAnAdmin, "shell32.dll"), stdcall, Cint, ()) != 0
+    if !is_admin
+        println(stderr, "[ERROR] Administrator privileges are required.")
+        println(stderr, "Run the installation launcher as administrator and try again.")
+        exit(1)
+    end
+end
+
 using Pkg
 include(joinpath(@__DIR__, "julia_pkg_install_helper.jl"))
 println("Installing packages for Julia ", VERSION)
@@ -280,7 +290,8 @@ install_compatible("PlotlyJS")
 
 # Plotly is a legacy online-service interface and is not required.
 # installs PlotlyJS and PlotlyBase
-install_compatible("Plotly")
+# Deferred for later manual installation (legacy dependencies).
+# install_compatible("Plotly")
 
 # PlotlyKaleido: Static image export for Plotly figures using Kaleido.
 install_compatible("PlotlyKaleido")
@@ -396,12 +407,13 @@ install_compatible("PythonPlot")
 install_compatible("MakiePublication")
 
 # GMT: Geospatial analysis and mapping through Generic Mapping Tools.
-if recovery_mode() && get(ENV, "JULIA_RECOVER_GMT", "0") != "1"
-    println("[DEFERRED] GMT: optional native build; install separately after recovery")
-    push!(JULIA_INSTALL_SKIPPED, "GMT (deferred)")
-else
-    install_compatible("GMT")
-end
+# Deferred pending standalone GMT and Julia import diagnostics.
+# if recovery_mode() && get(ENV, "JULIA_RECOVER_GMT", "0") != "1"
+#     println("[DEFERRED] GMT: optional native build; install separately after recovery")
+#     push!(JULIA_INSTALL_SKIPPED, "GMT (deferred)")
+# else
+#     install_compatible("GMT")
+# end
 
 # Luxor: Two-dimensional vector drawing and graphics generation.
 install_compatible("Luxor")
@@ -410,11 +422,13 @@ install_compatible("Luxor")
 install_compatible("PlotThemes")
 
 # UnitfulRecipes: Plotting recipes for quantities with physical units.
-install_compatible("UnitfulRecipes")
+# Disabled: deprecated; use Unitful with Plots.
+# install_compatible("UnitfulRecipes")
 
 # Specialized scientific, image, and mesh visualization
 # ComplexPlots: Visualization of complex-valued functions and data.
-install_compatible("ComplexPlots")
+# Disabled: ComplexRegions API incompatibility.
+# install_compatible("ComplexPlots")
 
 # ImageView: Interactive viewing of image arrays.
 install_compatible("ImageView")
@@ -423,7 +437,8 @@ install_compatible("ImageView")
 install_compatible("ImageShow")
 
 # MeshViz: Visualization of geometric meshes and related spatial data.
-install_compatible("MeshViz")
+# Disabled: Makie and Plots dependency downgrades.
+# install_compatible("MeshViz")
 
 # DelaunayTriangulation: Computes planar Delaunay triangulations and Voronoi diagrams.
 install_compatible("DelaunayTriangulation")
@@ -437,10 +452,12 @@ install_compatible("GraphRecipes")
 
 # Interactive exploration and animation
 # DataVoyager: Interactive exploratory visualization of tabular data.
-install_compatible("DataVoyager")
+# Deferred: legacy dependency restrictions.
+# install_compatible("DataVoyager")
 
 # Javis: Programmatic creation of animated graphics.
-install_compatible("Javis")
+# Disabled: major Luxor downgrade.
+# install_compatible("Javis")
 
 # Installation summary
 julia_install_report(; plotting=true)
