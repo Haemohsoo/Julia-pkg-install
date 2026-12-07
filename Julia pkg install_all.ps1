@@ -1,4 +1,14 @@
 ﻿$ErrorActionPreference = 'Stop'
+
+# Require an elevated administrator session.
+$identity = [Security.Principal.WindowsIdentity]::GetCurrent()
+$principal = New-Object Security.Principal.WindowsPrincipal -ArgumentList $identity
+if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+    Write-Host "[ERROR] Administrator privileges are required." -ForegroundColor Red
+    Write-Host "[INFO] Please run this script as administrator."
+    exit 1
+}
+
 $steps = @(
     'julia pkg install_01-essential.ps1'
     'julia pkg install_02-dataformat.ps1'
