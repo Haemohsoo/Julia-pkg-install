@@ -10,6 +10,8 @@ const JULIA_INSTALL_READY = String[]
 const JULIA_INSTALL_VERIFIED = String[]
 const JULIA_INSTALL_WARNINGS = String[]
 
+verify_only() = "--verify-only" in ARGS
+retry_only() = "--retry-failed" in ARGS
 recovery_mode() = get(ENV, "JULIA_INSTALL_RECOVERY", "0") == "1"
 
 function prepare_global_project()
@@ -54,6 +56,14 @@ function install_compatible(name::AbstractString; min_julia=v"1.6.0", max_julia=
     if VERSION < min_julia || (max_julia !== nothing && VERSION >= max_julia)
         println("[SKIP] ", pkg, ": Julia version outside requested range")
         push!(JULIA_INSTALL_SKIPPED, pkg)
+        return false
+    end
+    if verify_only()
+        if haskey(Pkg.project().dependencies, pkg)
+            push!(JULIA_INSTALL_READY, pkg)
+            return true
+        end
+        push!(JULIA_INSTALL_SKIPPED, pkg * " (not registered)")
         return false
     end
     pkg in JULIA_INSTALL_ATTEMPTED && return pkg in JULIA_INSTALL_READY
@@ -124,7 +134,9 @@ function timed_child(cmd)
                 flush(stdout)
             end
         end
-        return success(proc)
+        ok = success(proc)
+        println("[CHILD EXIT] ", proc.exitcode)
+        return ok
     finally
         if process_running(proc)
             kill(proc)
@@ -196,8 +208,48 @@ function protect_versions()
     end
 end
 
+function dependency_versions()
+    Dict(uuid => (info.name, info.version) for (uuid, info) in Pkg.dependencies() if info.version !== nothing)
+end
+
+function check_downgrades(before)
+    for (uuid, (name, version)) in dependency_versions()
+        haskey(before, uuid) || continue
+        old = before[uuid][2]
+        version < old || continue
+        println("[DOWNGRADE] ", name, ": ", old, " -> ", version)
+        if "--no-downgrade" in ARGS || (version.major < old.major && !("--allow-downgrade" in ARGS))
+            error("Downgrade policy rejected $name: $old -> $version")
+        end
+    end
+end
+
+function verify_python_bridges()
+    names = installed_names()
+    for (bridge, wrapper) in (("PythonCall", "PythonPlot"), ("PyCall", "PyPlot"))
+        bridge in names || continue
+        direct = Pkg.project().dependencies
+        prefix = haskey(direct, bridge) ? "import $bridge; B = $bridge" : haskey(direct, wrapper) ? "import $wrapper; B = $wrapper.$bridge" : nothing
+        isnothing(prefix) && continue
+        code = prefix * "; println(B.pyimport(\"sys\").executable); println(B.pyimport(\"math\").sqrt(2)); println(\"[PYTHON BRIDGE OK] $bridge\")"
+        if !child_test(dirname(Base.active_project()), code)
+            push!(JULIA_INSTALL_FAILED, bridge * " runtime test")
+        end
+    end
+    direct = Pkg.project().dependencies
+    a = haskey(direct, "PythonCall") ? "import PythonCall; PC = PythonCall" : haskey(direct, "PythonPlot") ? "import PythonPlot; PC = PythonPlot.PythonCall" : nothing
+    b = haskey(direct, "PyCall") ? "import PyCall; PY = PyCall" : haskey(direct, "PyPlot") ? "import PyPlot; PY = PyPlot.PyCall" : nothing
+    if !isnothing(a) && !isnothing(b)
+        code = b * "; " * a * "; ext = Base.get_extension(PC, :PyCallExt); println(ext); isnothing(ext) && error(\"PyCallExt not loaded\")"
+        if !child_test(dirname(Base.active_project()), code)
+            push!(JULIA_INSTALL_WARNINGS, "PyCallExt interoperability test failed; separate bridge tests reported above")
+        end
+    end
+end
+
 function staged_transaction(operation, original, label)
     mkpath(original)
+    before = dependency_versions()
     files = project_files(original)
     for f in files
         t = read(joinpath(original, f), String)
@@ -222,6 +274,7 @@ function staged_transaction(operation, original, label)
             Pkg.activate(stage)
             println("[STAGED] ", label)
             operation(stage)
+            check_downgrades(before)
             protect_versions()
             if !recovery_mode() || label == "plot-repair"
                 child_test(stage, "using Pkg; Pkg.precompile(; strict=true)") || error("Staged strict precompile failed")
@@ -277,7 +330,7 @@ function repair_plot_dependencies(; required=false)
     end
 end
 
-function julia_install_report(; plotting=false, plot_exports=false)
+function julia_install_report(; plotting=false, plot_exports=false, python_bridges=false)
     export_status = plot_exports ? "DEFERRED" : "NOT REQUESTED"
     if recovery_mode()
         println("[RECOVERY] Registrations committed; runtime verification deferred to final recovery pass.")
@@ -310,6 +363,11 @@ function julia_install_report(; plotting=false, plot_exports=false)
         end
     elseif plotting && !verify_plotting()
         push!(JULIA_INSTALL_FAILED, "Plotting smoke test")
+    end
+    python_bridges && verify_python_bridges()
+    println("[FINAL STRICT PRECOMPILE]")
+    if !child_test(dirname(Base.active_project()), "using Pkg; Pkg.precompile(; strict=true)")
+        push!(JULIA_INSTALL_FAILED, "Final strict precompile")
     end
     end # normal-mode runtime verification
     println("\n[COMPATIBILITY STATUS]")

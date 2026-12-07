@@ -12,6 +12,9 @@ println("Installing language interoperability packages for Julia ", VERSION)
 # Conda: Manages Conda environments and packages from Julia.
 install_compatible("Conda")
 
+# CondaPkg: Python environment management for PythonCall.
+install_compatible("CondaPkg")
+
 # PythonCall: call Python modules and functions from Julia.
 # PythonCall: Interoperability with Python objects and modules.
 install_compatible("PythonCall")
@@ -41,7 +44,7 @@ let r_home = raw"D:\R\R-4.6.2"
                 end
                 """
             project = dirname(Base.active_project())
-            run(`$(Base.julia_cmd()) --project=$project --startup-file=no -e $probe`)
+            child_test(project, probe) || error("RCall probe failed")
         catch err
             @warn "RCall runtime verification failed" exception=err
         end
@@ -57,7 +60,7 @@ end
 install_compatible("JavaCall")
 
 # Installation summary
-julia_install_report()
+julia_install_report(; python_bridges=true)
 
 # Return a failure status after all packages have been attempted.
 if abspath(PROGRAM_FILE) == abspath(@__FILE__) && !isempty(JULIA_INSTALL_FAILED)

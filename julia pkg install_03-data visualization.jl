@@ -460,7 +460,7 @@ install_compatible("GraphRecipes")
 # install_compatible("Javis")
 
 # Installation summary
-julia_install_report(; plotting=true, plot_exports=true)
+julia_install_report(; plotting=true, plot_exports=true, python_bridges=true)
 
 # Return a failure status after all packages have been attempted.
 if abspath(PROGRAM_FILE) == abspath(@__FILE__) && !isempty(JULIA_INSTALL_FAILED)

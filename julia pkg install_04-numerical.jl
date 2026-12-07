@@ -1,6 +1,7 @@
 using Pkg
 include(joinpath(@__DIR__, "julia_pkg_install_helper.jl"))
 println("Installing packages for Julia ", VERSION)
+if !retry_only()
 ####################################################
 # https://juliapackages.com/
 
@@ -222,7 +223,7 @@ install_compatible("BoundaryValueDiffEq")
 install_compatible("ModelingToolkit")
 
 # SciMLSensitivity: Sensitivity analysis and differentiation of scientific simulations.
-install_compatible("SciMLSensitivity")
+# Deferred to compatibility-sensitive stage below: SciMLSensitivity
 
 # Statistics and automatic differentiation
 # Distributions: Probability distributions and random sampling.
@@ -241,7 +242,7 @@ install_compatible("GLM")
 install_compatible("Zygote")
 
 # Enzyme: Compiler-based automatic differentiation using LLVM.
-install_compatible("Enzyme")
+# Deferred to compatibility-sensitive stage below: Enzyme
 
 # Machine learning and quantum simulation
 # Flux: Machine learning and neural network framework.
@@ -287,7 +288,7 @@ install_compatible("BlockBandedMatrices")
 install_compatible("LinearMaps")
 
 # SparseDiffTools: Sparse differentiation and Jacobian computation tools.
-install_compatible("SparseDiffTools")
+# Deferred to compatibility-sensitive stage below: SparseDiffTools
 
 # Integration, interpolation and approximation
 # Integrals: Unified interface to numerical integration methods.
@@ -321,6 +322,19 @@ install_compatible("Symbolics")
 
 # Unitful: Physical quantities with units and dimensional checking.
 install_compatible("Unitful")
+
+end # regular numerical packages
+
+# Compatibility-sensitive packages: separate transactions, Enzyme first.
+# --retry-failed retries this known group without updating the regular list.
+# --verify-only verifies registered packages without installing them.
+enzyme_ok = install_compatible("Enzyme")
+if enzyme_ok || verify_only()
+    install_compatible("SciMLSensitivity")
+else
+    push!(JULIA_INSTALL_SKIPPED, "SciMLSensitivity (Enzyme verification failed)")
+end
+install_compatible("SparseDiffTools")
 
 # Installation summary
 julia_install_report()
