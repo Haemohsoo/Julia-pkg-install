@@ -11,21 +11,64 @@ if !retry_only()
 # https://juliastats.org
 # https://github.com/JuliaStats
 
-# https://github.com/SciML/DifferentialEquations.jl
-# DifferentialEquations.jl: Scientific Machine Learning (SciML) Enabled Simulation and Estimation
-# DifferentialEquations: Unified ecosystem for solving differential equations.
-install_compatible("DifferentialEquations")
-# Load packages in your project when needed (avoids namespace conflicts): using DifferentialEquations
+# Numerical foundations before higher-level solvers and modeling packages
+# https://github.com/JuliaDiff/ChainRulesCore.jl
+# ChainRulesCore: Core interfaces for defining automatic differentiation rules.
+install_compatible("ChainRulesCore")
+# Load packages in your project when needed (avoids namespace conflicts): using ChainRulesCore
+
+# Matrix and array computation
+# StaticArrays: Efficient fixed-size arrays and small matrix operations.
+install_compatible("StaticArrays")
 
 # https://github.com/JuliaDiff/ForwardDiff.jl
 # ForwardDiff: Forward-mode automatic differentiation.
 install_compatible("ForwardDiff")
 # Load packages in your project when needed (avoids namespace conflicts): using ForwardDiff
 
+# https://github.com/JuliaDiff/FiniteDifferences.jl
+# FiniteDifferences: Numerical differentiation using finite differences.
+install_compatible("FiniteDifferences")
+# Load packages in your project when needed (avoids namespace conflicts): using FiniteDifferences
+
 # https://github.com/JuliaDiff/ReverseDiff.jl
 # ReverseDiff: Reverse-mode automatic differentiation.
 install_compatible("ReverseDiff")
 # Load packages in your project when needed (avoids namespace conflicts): using ReverseDiff
+
+# https://github.com/JuliaDiff/ChainRules.jl
+# ChainRules: Derivative rules for automatic differentiation systems.
+install_compatible("ChainRules")
+# Load packages in your project when needed (avoids namespace conflicts): using ChainRules
+
+# StatsBase: Core statistical functions, sampling and summary statistics.
+install_compatible("StatsBase")
+
+# Statistics and automatic differentiation
+# Distributions: Probability distributions and random sampling.
+install_compatible("Distributions")
+
+# Numerical linear algebra and transforms
+# LinearSolve: Unified interface to linear system solvers.
+install_compatible("LinearSolve")
+
+# NonlinearSolve: Solvers for nonlinear equations and systems.
+install_compatible("NonlinearSolve")
+
+# Symbolic and physical computing
+# Symbolics: Symbolic mathematical expressions and transformations.
+install_compatible("Symbolics")
+
+# Unitful: Physical quantities with units and dimensional checking.
+install_compatible("Unitful")
+
+# https://github.com/SciML/DifferentialEquations.jl
+# DifferentialEquations.jl: Scientific Machine Learning (SciML) Enabled Simulation and Estimation
+# DifferentialEquations: Unified ecosystem for solving differential equations.
+install_compatible("DifferentialEquations")
+# Load packages in your project when needed (avoids namespace conflicts): using DifferentialEquations
+
+
 
 # https://github.com/JuliaDiff/TaylorSeries.jl
 # TaylorSeries: Arithmetic and functions for truncated Taylor series.
@@ -33,21 +76,9 @@ install_compatible("TaylorSeries")
 # Load packages in your project when needed (avoids namespace conflicts): using TaylorSeries
 
 
-# https://github.com/JuliaDiff/ChainRules.jl
-# ChainRules: Derivative rules for automatic differentiation systems.
-install_compatible("ChainRules")
-# Load packages in your project when needed (avoids namespace conflicts): using ChainRules
 
 
-# https://github.com/JuliaDiff/FiniteDifferences.jl
-# FiniteDifferences: Numerical differentiation using finite differences.
-install_compatible("FiniteDifferences")
-# Load packages in your project when needed (avoids namespace conflicts): using FiniteDifferences
 
-# https://github.com/JuliaDiff/ChainRulesCore.jl
-# ChainRulesCore: Core interfaces for defining automatic differentiation rules.
-install_compatible("ChainRulesCore")
-# Load packages in your project when needed (avoids namespace conflicts): using ChainRulesCore
 
 ####################################################
 
@@ -64,12 +95,6 @@ install_compatible("Gen")
 ####################################################
 # statistics
 
-# https://github.com/JuliaStats/StatsKit.jl
-# Bootstrap, CategoricalArrays, Clustering, CSV, DataFrames, Distances, Distributions,
-# GLM, HypothesisTests, KernelDensity, Loess, MultivariateStats, StatsBase, TimeSeries
-# StatsKit: Convenient collection of statistical and data analysis packages.
-install_compatible("StatsKit")
-# Load packages in your project when needed (avoids namespace conflicts): using StatsKit
 
 # https://github.com/JuliaStats/StatsModels.jl
 #  Basic functionality for specifying, fitting, and evaluating statistical models in Julia.
@@ -156,12 +181,13 @@ install_compatible("KernelAbstractions")
 # Julia Pkg resolves versions compatible with the current Julia environment.
 # Individual failures are logged by install_compatible and do not stop this script.
 
-# Numerical linear algebra and transforms
-# LinearSolve: Unified interface to linear system solvers.
-install_compatible("LinearSolve")
+# https://github.com/JuliaMath/GSL.jl
+# Julia wrapper for the GNU Scientific Library (GSL), for Julia v1.0+. Currently uses GSL v2.7.
+# GSL: Julia bindings for the GNU Scientific Library.
+install_compatible("GSL")
+# Load packages in your project when needed (avoids namespace conflicts): using GSL
 
-# NonlinearSolve: Solvers for nonlinear equations and systems.
-install_compatible("NonlinearSolve")
+
 
 # IterativeSolvers: Iterative algorithms for linear algebra problems.
 install_compatible("IterativeSolvers")
@@ -225,12 +251,7 @@ install_compatible("ModelingToolkit")
 # SciMLSensitivity: Sensitivity analysis and differentiation of scientific simulations.
 # Deferred to compatibility-sensitive stage below: SciMLSensitivity
 
-# Statistics and automatic differentiation
-# Distributions: Probability distributions and random sampling.
-install_compatible("Distributions")
 
-# StatsBase: Core statistical functions, sampling and summary statistics.
-install_compatible("StatsBase")
 
 # HypothesisTests: Statistical hypothesis testing procedures.
 install_compatible("HypothesisTests")
@@ -243,6 +264,13 @@ install_compatible("Zygote")
 
 # Enzyme: Compiler-based automatic differentiation using LLVM.
 # Deferred to compatibility-sensitive stage below: Enzyme
+
+# https://github.com/JuliaStats/StatsKit.jl
+# Bootstrap, CategoricalArrays, Clustering, CSV, DataFrames, Distances, Distributions,
+# GLM, HypothesisTests, KernelDensity, Loess, MultivariateStats, StatsBase, TimeSeries
+# StatsKit: Convenient collection of statistical and data analysis packages.
+install_compatible("StatsKit")
+# Load packages in your project when needed (avoids namespace conflicts): using StatsKit
 
 # Machine learning and quantum simulation
 # Flux: Machine learning and neural network framework.
@@ -274,9 +302,6 @@ install_compatible("QuantumToolbox")
 # MKL: Intel Math Kernel Library backend for BLAS and LAPACK.
 install_compatible("MKL")
 
-# Matrix and array computation
-# StaticArrays: Efficient fixed-size arrays and small matrix operations.
-install_compatible("StaticArrays")
 
 # BandedMatrices: Compact storage and operations for banded matrices.
 install_compatible("BandedMatrices")
@@ -316,12 +341,7 @@ install_compatible("DoubleFloats")
 # Measurements: Arithmetic with measurement uncertainties and error propagation.
 install_compatible("Measurements")
 
-# Symbolic and physical computing
-# Symbolics: Symbolic mathematical expressions and transformations.
-install_compatible("Symbolics")
 
-# Unitful: Physical quantities with units and dimensional checking.
-install_compatible("Unitful")
 
 end # regular numerical packages
 

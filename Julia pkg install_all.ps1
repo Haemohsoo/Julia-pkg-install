@@ -13,9 +13,9 @@ if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administra
 $steps = @(
     'julia pkg install_01-essential.ps1'
     'julia pkg install_02-dataformat.ps1'
-    'julia pkg install_03-data visualization.ps1'
-    'julia pkg install_04-numerical.ps1'
-    'julia pkg install_05-languages.ps1'
+    'julia pkg install_03-languages1.ps1'
+    'julia pkg install_04-data visualization.ps1'
+    'julia pkg install_05-numerical.ps1'
     'julia pkg install_10-etc.ps1'
 )
 $rc = 0

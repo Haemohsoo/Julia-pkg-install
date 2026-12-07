@@ -81,6 +81,11 @@ install_compatible("FortranFiles")
 # Tables: Common interface for tabular data sources and sinks.
 # Pkg.add("Tables")
 
+# https://arrow.apache.org/install/
+# Arrow: Reads and writes Apache Arrow columnar data.
+install_compatible("Arrow")
+# Load packages in your project when needed (avoids namespace conflicts): using Arrow
+
 # Installation summary
 julia_install_report()
 

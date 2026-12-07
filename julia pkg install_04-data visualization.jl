@@ -96,13 +96,33 @@ println("Installing packages for Julia ", VERSION)
 # Pkg.build("PyCall")
 # using PyPlot
 
+# Shared plotting foundations
+# ColorTypes: Core Julia types for representing colors.
+install_compatible("ColorTypes")
+
+# Colors: Color manipulation and color-space conversion.
+install_compatible("Colors")
+
+# ColorSchemes: Collections of color palettes and gradients.
+install_compatible("ColorSchemes")
+
+# Scientific figures and formatting
+# LaTeXStrings: Convenient LaTeX-formatted strings for mathematical labels.
+install_compatible("LaTeXStrings")
+
+# Measures: Represents and combines physical layout measurements.
+install_compatible("Measures")
+
+# Contour: Computes contour lines from gridded scalar data.
+install_compatible("Contour")
+
 # https://stackoverflow.com/questions/46399480/julia-runtime-error-when-using-pyplot
 
 
 # https://github.com/JuliaPy/PyPlot.jl/issues/278
 
 # https://github.com/JuliaPy/PyCall.jl/issues/730
-# Moved to julia pkg install_05-languages.jl: install_compatible("Conda")
+# Moved to julia pkg install_03-languages1.jl: install_compatible("Conda")
 # Load packages in your project when needed (avoids namespace conflicts): using Conda
 # Disabled automatic environment modification: ENV["PATH"] = Conda.bin_dir(Conda.ROOTENV) * ";" * ENV["PATH"]
 # PyPlot: Matplotlib plotting through the PyCall Python bridge.
@@ -141,7 +161,7 @@ install_compatible("Plots")
 install_compatible("StatsPlots")
 # Load packages in your project when needed (avoids namespace conflicts): using StatsPlots
 
-# Moved to julia pkg install_05-languages.jl: install_compatible("PyCall")
+# Moved to julia pkg install_03-languages1.jl: install_compatible("PyCall")
 # already?
 # Disabled automatic environment modification: Pkg.build("PyCall")
 # Load packages in your project when needed (avoids namespace conflicts): using PyCall
@@ -350,27 +370,14 @@ install_compatible("WGLMakie")
 # AlgebraOfGraphics: Declarative grammar of graphics built on Makie.
 install_compatible("AlgebraOfGraphics")
 
-# Scientific figures and formatting
-# LaTeXStrings: Convenient LaTeX-formatted strings for mathematical labels.
-install_compatible("LaTeXStrings")
 
-# ColorSchemes: Collections of color palettes and gradients.
-install_compatible("ColorSchemes")
 
-# Colors: Color manipulation and color-space conversion.
-install_compatible("Colors")
 
-# ColorTypes: Core Julia types for representing colors.
-install_compatible("ColorTypes")
 
 # PGFPlotsX: Creates LaTeX PGFPlots and TikZ graphics.
 install_compatible("PGFPlotsX")
 
-# Measures: Represents and combines physical layout measurements.
-install_compatible("Measures")
 
-# Contour: Computes contour lines from gridded scalar data.
-install_compatible("Contour")
 
 # Additional plotting tools
 # VegaLite: Declarative statistical visualization using Vega-Lite.
@@ -393,12 +400,12 @@ install_compatible("PairPlots")
 # TidierPlots: ggplot2-inspired plotting syntax for Julia.
 install_compatible("TidierPlots")
 
-# RCall is installed and verified by julia pkg install_05-languages.jl.
+# RCall is installed and verified by julia pkg install_03-languages1.jl.
 
 # Additional scientific visualization packages (2026 recommendations)
 # PythonPlot uses PythonCall, while the existing PyPlot uses PyCall.
 # Keep PyPlot/PyCall for backward compatibility.
-# Moved to julia pkg install_05-languages.jl: install_compatible("PythonCall")
+# Moved to julia pkg install_03-languages1.jl: install_compatible("PythonCall")
 # PythonPlot: Matplotlib plotting through the PythonCall bridge.
 install_compatible("PythonPlot")
 

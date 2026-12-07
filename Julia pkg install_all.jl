@@ -2,9 +2,9 @@
 steps = [
     "julia pkg install_01-essential.jl",
     "julia pkg install_02-dataformat.jl",
-    "julia pkg install_03-data visualization.jl",
-    "julia pkg install_04-numerical.jl",
-    "julia pkg install_05-languages.jl",
+    "julia pkg install_03-languages1.jl",
+    "julia pkg install_04-data visualization.jl",
+    "julia pkg install_05-numerical.jl",
     "julia pkg install_10-etc.jl",
 ]
 failed = String[]

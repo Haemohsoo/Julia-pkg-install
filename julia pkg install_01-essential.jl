@@ -3,6 +3,16 @@ include(joinpath(@__DIR__, "julia_pkg_install_helper.jl"))
 println("Installing packages for Julia ", VERSION)
 ####################################################
 
+# Shared infrastructure
+# Preferences: Stores configurable package preferences.
+install_compatible("Preferences")
+
+# PrecompileTools: Tools for precompiling representative workloads.
+install_compatible("PrecompileTools")
+
+# LoggingExtras: Composable logging filters, sinks and transformations.
+install_compatible("LoggingExtras")
+
 # https://github.com/JuliaLang/IJulia.jl
 # IJulia is a Julia-language backend combined with the Jupyter interactive environment (also used by IPython).
 # IJulia: Jupyter kernel for interactive Julia notebooks.
@@ -56,11 +66,6 @@ install_compatible("PProf")
 # Optional legacy package; disabled: using ProfileSVG
 
 
-# https://github.com/JuliaMath/GSL.jl
-# Julia wrapper for the GNU Scientific Library (GSL), for Julia v1.0+. Currently uses GSL v2.7.
-# GSL: Julia bindings for the GNU Scientific Library.
-install_compatible("GSL")
-# Load packages in your project when needed (avoids namespace conflicts): using GSL
 
 ####################################################
 
@@ -112,14 +117,8 @@ install_compatible("Documenter")
 # PkgTemplates: Generates Julia package project scaffolding.
 install_compatible("PkgTemplates")
 
-# PrecompileTools: Tools for precompiling representative workloads.
-install_compatible("PrecompileTools")
 
-# Preferences: Stores configurable package preferences.
-install_compatible("Preferences")
 
-# LoggingExtras: Composable logging filters, sinks and transformations.
-install_compatible("LoggingExtras")
 
 # OhMyREPL: Enhanced Julia REPL with syntax highlighting and other conveniences.
 install_compatible("OhMyREPL")
