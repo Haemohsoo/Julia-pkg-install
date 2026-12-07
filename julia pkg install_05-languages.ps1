@@ -6,6 +6,7 @@ $principal = New-Object Security.Principal.WindowsPrincipal -ArgumentList $ident
 if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
     Write-Host "[ERROR] Administrator privileges are required." -ForegroundColor Red
     Write-Host "[INFO] Please run this script as administrator."
+    [void](Read-Host "Press Enter to exit")
     exit 1
 }
 

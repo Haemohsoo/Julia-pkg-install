@@ -6,6 +6,7 @@ powershell.exe -NoProfile -NonInteractive -Command "if ((New-Object Security.Pri
 if errorlevel 1 (
     echo [ERROR] Administrator privileges are required.
     echo [INFO] Please run this script as administrator.
+    pause
     exit /b 1
 )
 
