@@ -138,14 +138,48 @@ function child_test(project, code)
     return timed_child(cmd)
 end
 
-function verify_plotting(; required=false)
+function verify_plotting(; required=false, export_files=false)
     direct = Pkg.project().dependencies
-    if !all(n -> haskey(direct, n), ["IJulia", "Plots", "PlotlyJS"])
-        println("[SKIP] Plot test requires direct IJulia, Plots and PlotlyJS")
+    needed = ["IJulia", "Plots", "PlotlyJS"]
+    export_files && push!(needed, "PlotlyKaleido")
+    if !all(n -> haskey(direct, n), needed)
+        println("[SKIP] Plot test requires direct packages: ", join(needed, ", "))
         return !required
     end
-    println("[TEST] IJulia + Plots + PlotlyJS (no frontend)")
-    child_test(dirname(Base.active_project()), "using IJulia, Plots, PlotlyJS; Plots.plotlyjs(); p=Plots.plot(sin, 0, 2*pi); println(\"[PLOT OBJECT OK]\")")
+    println("[TEST] PlotlyJS ", export_files ? "PNG/PDF/SVG export" : "plot object (no frontend)")
+    code = raw"""
+        if Sys.iswindows() && Base.find_package("PlotlyKaleido") !== nothing
+            import PlotlyKaleido
+            PlotlyKaleido.USE_KALEIDO_FALLBACK[] = true
+        end
+        """
+    if export_files
+        code *= raw"""
+            import PlotlyKaleido
+            PlotlyKaleido.restart(timeout=60, mathjax=false)
+            PlotlyKaleido.is_running() || error("Kaleido failed to start")
+            """
+    end
+    code *= raw"""
+        using IJulia, Plots, PlotlyJS
+        Plots.plotlyjs()
+        p = Plots.plot(sin, 0, 2*pi; size=(800,500))
+        println("[PLOT OBJECT OK]")
+        """
+    if export_files
+        code *= raw"""
+            mktempdir() do folder
+                for ext in ("png", "pdf", "svg")
+                    file = joinpath(folder, "test_plotly." * ext)
+                    Plots.savefig(p, file)
+                    isfile(file) && filesize(file) > 0 || error("Empty or missing export: " * ext)
+                    println("[EXPORT OK] ", ext, " (", filesize(file), " bytes)")
+                end
+            end
+            println("[EXPORT TEST OK] Temporary test files removed")
+            """
+    end
+    return child_test(dirname(Base.active_project()), code)
 end
 
 # Minimum tested versions for the Julia 1.13 series; newer versions are allowed.
@@ -243,7 +277,8 @@ function repair_plot_dependencies(; required=false)
     end
 end
 
-function julia_install_report(; plotting=false)
+function julia_install_report(; plotting=false, plot_exports=false)
+    export_status = plot_exports ? "DEFERRED" : "NOT REQUESTED"
     if recovery_mode()
         println("[RECOVERY] Registrations committed; runtime verification deferred to final recovery pass.")
     else
@@ -261,7 +296,19 @@ function julia_install_report(; plotting=false)
             @warn "Verification failed" package=pkg exception=(err, catch_backtrace())
         end
     end
-    if plotting && !verify_plotting()
+    if plot_exports
+        try
+            export_status = verify_plotting(; required=true, export_files=true) ? "PASS" : "FAIL"
+        catch err
+            err isa InterruptException && rethrow()
+            export_status = "FAIL"
+            @warn "Plot export verification failed" exception=(err, catch_backtrace())
+        end
+        if export_status == "FAIL"
+            push!(JULIA_INSTALL_FAILED, "Plotly PNG/PDF/SVG export test")
+            push!(JULIA_INSTALL_WARNINGS, "Plotly export verification failed")
+        end
+    elseif plotting && !verify_plotting()
         push!(JULIA_INSTALL_FAILED, "Plotting smoke test")
     end
     end # normal-mode runtime verification
@@ -276,6 +323,7 @@ function julia_install_report(; plotting=false)
     println("Verified: ", isempty(JULIA_INSTALL_VERIFIED) ? "none" : join(JULIA_INSTALL_VERIFIED, ", "))
     println("Failed: ", isempty(JULIA_INSTALL_FAILED) ? "none" : join(unique(JULIA_INSTALL_FAILED), ", "))
     println("Skipped: ", isempty(JULIA_INSTALL_SKIPPED) ? "none" : join(JULIA_INSTALL_SKIPPED, ", "))
+    plot_exports && println("Plotly PNG/PDF/SVG export: ", export_status)
     println("Warnings: ", isempty(JULIA_INSTALL_WARNINGS) ? "none" : join(JULIA_INSTALL_WARNINGS, ", "))
 end
 
