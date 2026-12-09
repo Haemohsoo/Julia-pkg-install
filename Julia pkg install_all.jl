@@ -1,11 +1,11 @@
 # Run each category independently with the same Windows logging runner.
 steps = [
-    "julia pkg install_01-essential.jl",
-    "julia pkg install_02-dataformat.jl",
-    "julia pkg install_03-languages1.jl",
-    "julia pkg install_04-data visualization.jl",
-    "julia pkg install_05-numerical.jl",
-    "julia pkg install_10-etc.jl",
+    "julia_pkg_01-essential.jl",
+    "julia_pkg_10-dataformat.jl",
+    "julia_pkg_20-languages.jl",
+    "julia_pkg_30-plotting.jl",
+    "julia_pkg_40-numerical.jl",
+    "julia_pkg_50-etc.jl",
 ]
 failed = String[]
 for step in steps

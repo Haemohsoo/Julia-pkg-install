@@ -11,12 +11,12 @@ if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administra
 }
 
 $steps = @(
-    'julia pkg install_01-essential.ps1'
-    'julia pkg install_02-dataformat.ps1'
-    'julia pkg install_03-languages1.ps1'
-    'julia pkg install_04-data visualization.ps1'
-    'julia pkg install_05-numerical.ps1'
-    'julia pkg install_10-etc.ps1'
+    'julia_pkg_01-essential.ps1'
+    'julia_pkg_10-dataformat.ps1'
+    'julia_pkg_20-languages.ps1'
+    'julia_pkg_30-plotting.ps1'
+    'julia_pkg_40-numerical.ps1'
+    'julia_pkg_50-etc.ps1'
 )
 $rc = 0
 foreach ($step in $steps) {
