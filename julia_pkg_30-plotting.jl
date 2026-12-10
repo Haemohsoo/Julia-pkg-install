@@ -9,7 +9,27 @@ if Sys.iswindows()
 end
 
 using Pkg
+
+# Use the same version-specific global project as the Julia REPL and IJulia.
+# Pkg.activate("@v1.13") would instead activate a local directory.
+plotting_project_dir = joinpath(first(DEPOT_PATH), "environments", "v$(VERSION.major).$(VERSION.minor)")
+Pkg.activate(plotting_project_dir)
 include(joinpath(@__DIR__, "julia_pkg_install_helper.jl"))
+
+# Refuse to install into another project if the helper changes activation.
+if normpath(abspath(Base.active_project())) != normpath(abspath(joinpath(plotting_project_dir, "Project.toml")))
+    error("Unexpected active project: $(Base.active_project())")
+end
+println("[ACTIVE PROJECT] ", Base.active_project())
+
+# JSON: Read shared journal_styles.json publication-style configurations.
+# Register it directly, preserving all existing manifest package versions.
+# An indirect dependency alone is not sufficient for `using JSON`.
+if !haskey(Pkg.project().dependencies, "JSON")
+    Pkg.add("JSON"; preserve=Pkg.PRESERVE_ALL)
+end
+haskey(Pkg.project().dependencies, "JSON") || error("JSON is not registered in the global project")
+println("[JSON] ", Base.find_package("JSON"))
 println("Installing packages for Julia ", VERSION)
 ####################################################
 # https://juliapackages.com/
