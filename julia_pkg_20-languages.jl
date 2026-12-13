@@ -28,9 +28,8 @@ install_compatible("PyCall")
 # RCall: Interoperability with the R language and its packages.
 # RCall: Access R packages (ggplot2, ggpubr, ggsci, scico, patchwork) from Julia.
 # Use the existing R installation rather than installing a separate R runtime.
-let r_home = raw"D:\R\R-4.6.2"
-    if isfile(joinpath(r_home, "bin", "Rscript.exe"))
-        ENV["R_HOME"] = r_home
+let r_home = get(ENV, "R_HOME", "")
+    if (!isempty(r_home) && isdir(r_home)) || (isempty(r_home) && Sys.which("R") !== nothing)
         install_compatible("RCall") || @warn "RCall installation failed"
         # Advisory runtime verification; do not load RCall into the installer process.
         try

@@ -1,4 +1,16 @@
 ﻿$ErrorActionPreference = 'Stop'
+
+# Require an elevated administrator session.
+$identity = [Security.Principal.WindowsIdentity]::GetCurrent()
+$principal = New-Object Security.Principal.WindowsPrincipal -ArgumentList $identity
+if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+    Write-Host "[ERROR] Administrator privileges are required." -ForegroundColor Red
+    Write-Host "[INFO] Please run this script as administrator."
+    [void](Read-Host "Press Enter to exit")
+    exit 1
+}
+
+$ErrorActionPreference = 'Stop'
 try {
     $ConfigPS1 = Join-Path $PSScriptRoot 'winpython_install_para1.ps1'
     if (-not (Test-Path -LiteralPath $ConfigPS1 -PathType Leaf)) { throw "Missing configuration: $ConfigPS1" }

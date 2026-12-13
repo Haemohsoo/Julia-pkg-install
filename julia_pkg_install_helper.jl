@@ -15,15 +15,8 @@ retry_only() = "--retry-failed" in ARGS
 recovery_mode() = get(ENV, "JULIA_INSTALL_RECOVERY", "0") == "1"
 
 function prepare_global_project()
-    # Direct Julia invocations must use the same depot as the Windows launchers.
-    if Sys.iswindows()
-        depot = normpath(get(ENV, "JULIA_INSTALL_DEPOT", raw"D:\Julia\.Julia"))
-        mkpath(depot)
-        empty!(DEPOT_PATH); push!(DEPOT_PATH, depot)
-        ENV["JULIA_DEPOT_PATH"] = depot
-        empty!(LOAD_PATH); append!(LOAD_PATH, ["@", "@v#.#", "@stdlib"])
-        ENV["JULIA_LOAD_PATH"] = "@;@v#.#;@stdlib"
-    end
+    # Use the depot and load path configured before Julia starts.
+    # Direct invocations use Julia's native platform defaults.
     isempty(DEPOT_PATH) && error("No Julia depot configured")
     project = joinpath(first(DEPOT_PATH), "environments", "v$(VERSION.major).$(VERSION.minor)")
     Pkg.activate(project)
@@ -160,9 +153,9 @@ function verify_plotting(; required=false, export_files=false)
     end
     println("[TEST] PlotlyJS ", export_files ? "PNG/PDF/SVG export" : "plot object (no frontend)")
     code = raw"""
-        if Sys.iswindows() && Base.find_package("PlotlyKaleido") !== nothing
+        if haskey(ENV, "JULIA_INSTALL_KALEIDO_FALLBACK") && Base.find_package("PlotlyKaleido") !== nothing
             import PlotlyKaleido
-            PlotlyKaleido.USE_KALEIDO_FALLBACK[] = true
+            PlotlyKaleido.USE_KALEIDO_FALLBACK[] = ENV["JULIA_INSTALL_KALEIDO_FALLBACK"] == "1"
         end
         """
     if export_files

@@ -10,23 +10,6 @@ if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administra
     exit 1
 }
 
-$steps = @(
-    'julia_pkg_01-essential.ps1'
-    'julia_pkg_10-dataformat.ps1'
-    'julia_pkg_20-languages.ps1'
-    'julia_pkg_30-plotting.ps1'
-    'julia_pkg_40-numerical.ps1'
-    'julia_pkg_50-etc.ps1'
-)
-$rc = 0
-foreach ($step in $steps) {
-    try {
-        & (Join-Path $PSScriptRoot $step) @args
-        if ($LASTEXITCODE -ne 0) { $rc = 1 }
-    } catch {
-        Write-Host "[ERROR] $step : $_"
-        $rc = 1
-    }
-}
-Write-Host "[INFO] Overall exit code: $rc"
-exit $rc
+$env:JULIA_INSTALL_SCRIPT = Join-Path $PSScriptRoot (([IO.Path]::GetFileNameWithoutExtension($PSCommandPath)) + '.jl')
+& (Join-Path $PSScriptRoot 'julia_install_logging.ps1') @args
+exit $LASTEXITCODE

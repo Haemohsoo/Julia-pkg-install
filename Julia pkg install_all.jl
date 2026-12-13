@@ -1,4 +1,4 @@
-# Run each category independently with the same Windows logging runner.
+# Run each category in a fresh Julia process on any supported platform.
 steps = [
     "julia_pkg_01-essential.jl",
     "julia_pkg_10-dataformat.jl",
@@ -10,10 +10,7 @@ steps = [
 failed = String[]
 for step in steps
     script = joinpath(@__DIR__, step)
-    runner = joinpath(@__DIR__, "julia_install_logging.ps1")
-    exe = joinpath(Sys.BINDIR, "julia.exe")
-    cmd = addenv(`powershell.exe -NoProfile -ExecutionPolicy Bypass -File $runner $ARGS`,
-                 "JULIA_INSTALL_SCRIPT" => script, "JULIA_EXE" => exe)
+    cmd = `$(Base.julia_cmd()) --startup-file=no --project=@v#.# --color=no $script $ARGS`
     try
         success(run(ignorestatus(cmd))) || push!(failed, step)
     catch err

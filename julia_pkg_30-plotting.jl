@@ -1,13 +1,3 @@
-# Require an elevated Windows process before loading the installation helper.
-if Sys.iswindows()
-    is_admin = ccall((:IsUserAnAdmin, "shell32.dll"), stdcall, Cint, ()) != 0
-    if !is_admin
-        println(stderr, "[ERROR] Administrator privileges are required.")
-        println(stderr, "Run the installation launcher as administrator and try again.")
-        exit(1)
-    end
-end
-
 using Pkg
 
 # Use the same version-specific global project as the Julia REPL and IJulia.
