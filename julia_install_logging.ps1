@@ -75,7 +75,13 @@ try {
     $ErrorActionPreference = 'Stop'
     if ($versionRC -ne 0) { throw "Julia version check failed: $versionRC" }
     $ErrorActionPreference = 'Continue'
-    & $exe --startup-file=no --project=@v#.# --color=no $scriptPath @args 2>&1 | ForEach-Object { Write-Log ($_.ToString()) }
+    Write-Log "[EXECUTE] Starting Julia script: $scriptPath"
+    $startupProject = '@v#.#'
+    if ([IO.Path]::GetFileName($scriptPath) -in @('julia_pkg_check.jl', 'make_juliapkgspec.jl', 'restore_juliapkgspec.jl')) {
+        $startupProject = '@stdlib'
+        $env:JULIA_LOAD_PATH = '@stdlib'
+    }
+    & $exe --startup-file=no --history-file=no --project=$startupProject --color=no $scriptPath @args 2>&1 | ForEach-Object { Write-Log ($_.ToString()) }
     $rc = $LASTEXITCODE
     $ErrorActionPreference = 'Stop'
 } catch {
