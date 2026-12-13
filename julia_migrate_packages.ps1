@@ -98,37 +98,11 @@ try {
     if (-not (Test-Path -LiteralPath $Source -PathType Leaf)) { throw "Missing source: $Source" }
     Write-Host "Source: $Old`nDestination: $New`nDepot: $JULIA_DEPOT_PATH"
     if ((Read-Host 'Migrate packages? [y/N]') -ne 'y') { exit 0 }
-    $Backup = $null
-    if (Test-Path -LiteralPath $New) {
-        $Backup = "$New.backup-$(Get-Date -Format yyyyMMdd-HHmmss-fff)"
-        Move-Item -LiteralPath $New -Destination $Backup
-        Write-Host "[BACKUP] $Backup"
-    }
-    try {
-    New-Item -ItemType Directory -Path $New -Force | Out-Null
-    Copy-Item -LiteralPath $Source -Destination (Join-Path $New 'Project.toml')
-    $env:JULIA_PKG_PRECOMPILE_AUTO = '0'
-    function Invoke-JuliaStep([string]$Name, [string]$Code) {
-        Write-Host "`n[STEP] $Name" -ForegroundColor Cyan
-        & $JuliaExe --startup-file=no "--project=$New" -e $Code
-        if ($LASTEXITCODE -ne 0) { throw "$Name failed (exit $LASTEXITCODE). Existing depot and backups retained." }
-    }
-    Invoke-JuliaStep 'Registry update' 'using Pkg; Pkg.Registry.update()'
-    Invoke-JuliaStep 'Resolve dependencies' 'using Pkg; Pkg.resolve()'
-    Invoke-JuliaStep 'Instantiate packages' 'using Pkg; Pkg.instantiate()'
-    Invoke-JuliaStep 'Update packages' 'using Pkg; Pkg.update()'
-    Invoke-JuliaStep 'Rebuild IJulia if present' 'using Pkg; n = String(UInt8[73,74,117,108,105,97]); if haskey(Pkg.project().dependencies, n); Pkg.build(n); end'
-    Invoke-JuliaStep 'Precompile packages' 'using Pkg; Pkg.precompile()'
-    Invoke-JuliaStep 'Package status' 'using Pkg; Pkg.status(); println(DEPOT_PATH); println(Base.active_project())'
-    } catch {
-        if (Test-Path -LiteralPath $New) {
-            $Failed = "$New.failed-$(Get-Date -Format yyyyMMdd-HHmmss-fff)"
-            Move-Item -LiteralPath $New -Destination $Failed
-            Write-Host "[FAILED ENVIRONMENT] $Failed"
-        }
-        if ($Backup) { Move-Item -LiteralPath $Backup -Destination $New; Write-Host "[RESTORED] $New" }
-        throw
-    }
+    # Julia owns all package operations and environment rollback.
+    $env:JULIA_EXE = $JuliaExe
+    $env:JULIA_INSTALL_SCRIPT = Join-Path $PSScriptRoot 'julia_migrate_packages.jl'
+    & (Join-Path $PSScriptRoot 'julia_install_logging.ps1') $Old $New
+    if ($LASTEXITCODE -ne 0) { throw "Migration failed (exit $LASTEXITCODE)." }
     Write-Host "`n[SUCCESS] Migration completed." -ForegroundColor Green
     Write-Host 'Source environment retained. Register the new Julia kernel if needed.'
     exit 0

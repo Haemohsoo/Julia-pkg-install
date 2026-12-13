@@ -4,8 +4,16 @@ using TOML
 project = joinpath(first(DEPOT_PATH), "environments", "v$(VERSION.major).$(VERSION.minor)")
 println("[DEPOT] ", DEPOT_PATH)
 println("[PROJECT] ", project)
-p = joinpath(project, "Project.toml")
-m = joinpath(project, "Manifest.toml")
+function first_existing(names)
+    for name in names
+        path = joinpath(project, name)
+        isfile(path) && return path
+    end
+    return ""
+end
+series = "$(VERSION.major).$(VERSION.minor)"
+p = first_existing(("JuliaProject.toml", "Project.toml"))
+m = first_existing(("JuliaManifest-v$series.toml", "Manifest-v$series.toml", "JuliaManifest.toml", "Manifest.toml"))
 if !isfile(p) || !isfile(m)
     println("[FAIL] Project or Manifest missing")
     exit(1)
@@ -25,6 +33,16 @@ end
 required = ("IJulia", "Plots", "PlotlyJS", "RCall")
 missing = filter(n -> !haskey(deps, n), required)
 println("[MISSING EXPECTED] ", join(missing, ", "))
-ok = !isempty(deps) && isempty(missing) && isdir(joinpath(first(DEPOT_PATH), "packages"))
+records = get(manifest, "deps", Dict())
+consistent = true
+for (name, uuid) in deps
+    entries = get(records, name, [])
+    entries = entries isa AbstractVector ? entries : [entries]
+    if !any(e -> e isa AbstractDict && get(e, "uuid", nothing) == uuid, entries)
+        println("[FAIL] Missing or mismatched manifest UUID: ", name)
+        consistent = false
+    end
+end
+ok = consistent && !isempty(deps) && isempty(missing) && isdir(joinpath(first(DEPOT_PATH), "packages"))
 println(ok ? "[PASS] Metadata check (imports not tested)" : "[FAIL] Environment incomplete")
 exit(ok ? 0 : 1)

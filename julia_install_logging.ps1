@@ -77,7 +77,7 @@ try {
     $ErrorActionPreference = 'Continue'
     Write-Log "[EXECUTE] Starting Julia script: $scriptPath"
     $startupProject = '@v#.#'
-    if ([IO.Path]::GetFileName($scriptPath) -in @('julia_pkg_check.jl', 'make_juliapkgspec.jl', 'restore_juliapkgspec.jl')) {
+    if ([IO.Path]::GetFileName($scriptPath) -eq 'julia_pkg_check.jl') {
         $startupProject = '@stdlib'
         $env:JULIA_LOAD_PATH = '@stdlib'
     }
