@@ -8,7 +8,7 @@ $RUBY_BASE_PATH = Join-Path $LANG_BASE_INSTALL_PATH 'Ruby'
 $JULIA_BASE_PATH = Join-Path $LANG_BASE_INSTALL_PATH 'Julia'
 $OCTAVE_BASE_PATH = Join-Path $LANG_BASE_INSTALL_PATH 'GNU Octave'
 $GNUPLOT_BASE_PATH = Join-Path $LANG_BASE_INSTALL_PATH 'gnuplot'
-
+$OpenCL_BASE_PATH = Join-Path $LANG_BASE_INSTALL_PATH 'OpenCL'
 
 
 # Essential packages: edit these lists to customize installation.
