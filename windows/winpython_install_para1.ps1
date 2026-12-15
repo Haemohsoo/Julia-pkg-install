@@ -21,8 +21,14 @@ $LANG_BASE_DIR = "F:/Language"
 # $MY_ROOT_DIR        = "$LANG_BASE_DIR/Python/IPython notebook/Py3 Notebook"
 # $MY_ROOT_DIR        = "$LANG_BASE_DIR/Python/Py3_JupyterNotebook"
 $MY_ROOT_DIR        = $LANG_BASE_DIR
-$MY_PYTHON3_NB_DIR = $MY_ROOT_DIR
-$MY_R_NB_DIR      = "$LANG_BASE_DIR/R/R_JupyterNotebook"
-$MY_RUBY_NB_DIR   = "$LANG_BASE_DIR/Ruby/Ruby_JupyterNotebook"
-$MY_JULIA_NB_DIR  = "$LANG_BASE_DIR/Julia/Julia_JupyterNotebook"
-$MY_OCTAVE_NB_DIR = "$LANG_BASE_DIR/Octave/Octave_JupyterNotebook"
+# Jupyter Notebook directories
+# $MY_PYTHON3_NB_DIR = $MY_ROOT_DIR
+#
+# F:\Language\Python\Py2_JupyterNotebook
+# F:\Language\Python\Py3_JupyterNotebook
+$MY_PYTHON2_NB_DIR = Join-Path $LANG_BASE_DIR 'Python\Py2_JupyterNotebook'
+$MY_PYTHON3_NB_DIR = Join-Path $LANG_BASE_DIR 'Python\Py3_JupyterNotebook'
+$MY_R_NB_DIR      = Join-Path $LANG_BASE_DIR 'R\R_JupyterNotebook'
+$MY_RUBY_NB_DIR   = Join-Path $LANG_BASE_DIR 'Ruby\Ruby_JupyterNotebook'
+$MY_JULIA_NB_DIR  = Join-Path $LANG_BASE_DIR 'Julia\Julia_JupyterNotebook'
+$MY_OCTAVE_NB_DIR = Join-Path $LANG_BASE_DIR 'Octave\Octave_JupyterNotebook'
