@@ -100,7 +100,7 @@ try {
     if ((Read-Host 'Migrate packages? [y/N]') -ne 'y') { exit 0 }
     # Julia owns all package operations and environment rollback.
     $env:JULIA_EXE = $JuliaExe
-    $env:JULIA_INSTALL_SCRIPT = Join-Path $PSScriptRoot 'julia_migrate_packages.jl'
+    $env:JULIA_INSTALL_SCRIPT = Join-Path (Join-Path (Split-Path -Parent $PSScriptRoot) 'common') 'julia_migrate_packages.jl'
     & (Join-Path $PSScriptRoot 'julia_install_logging.ps1') $Old $New
     if ($LASTEXITCODE -ne 0) { throw "Migration failed (exit $LASTEXITCODE)." }
     Write-Host "`n[SUCCESS] Migration completed." -ForegroundColor Green
