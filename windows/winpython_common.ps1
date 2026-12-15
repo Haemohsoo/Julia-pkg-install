@@ -604,6 +604,14 @@ function WinPyKernel-Install-LanguageKernels($selected,[string]$Target,[switch]$
                 # Add runtime and native DLL search directories.
                 $env:PATH = "$rubyBin;$ucrtBin;$env:PATH"
                 $libraryEnv['PATH'] = "$rubyBin;$ucrtBin;" + '${PATH}'
+                # Ruby-specific OpenBLAS setting; do not change other kernels.
+                $threadFile = Join-Path (Split-Path -Parent $rubyBin) 'etc\openblas_threads.txt'
+                $rubyThreads = 16
+                if (Test-Path -LiteralPath $threadFile) {
+                    if (-not [int]::TryParse((Get-Content -LiteralPath $threadFile -Raw).Trim(), [ref]$rubyThreads) -or $rubyThreads -lt 1 -or $rubyThreads -gt 64) { throw "Invalid Ruby thread configuration: $threadFile" }
+                }
+                $libraryEnv['OPENBLAS_NUM_THREADS'] = "$rubyThreads"
+                $libraryEnv['OMP_NUM_THREADS'] = "$rubyThreads"
                 Write-Host "[SELECTED RUBY FOLDER] $($install.Home)"
                 Write-Host "[RUBY GEM LIBRARY] $gemRoot"
                 if (-not (Test-Path -LiteralPath (Join-Path $ucrtBin 'libzmq.dll') -PathType Leaf)) {

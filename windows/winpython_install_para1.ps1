@@ -11,56 +11,8 @@ $GNUPLOT_BASE_PATH = Join-Path $LANG_BASE_INSTALL_PATH 'gnuplot'
 $OpenCL_BASE_PATH = Join-Path $LANG_BASE_INSTALL_PATH 'OpenCL'
 $OpenBLAS_BASE_PATH = Join-Path $LANG_BASE_INSTALL_PATH 'OpenBLAS'
 
-# Essential packages: edit these lists to customize installation.
-# Scientific packages are installed individually in priority order.
-$EssentialPackages = @(
-    'scipy'
-
-    'numpy'
-
-    'matplotlib'
-
-    'pandas'
-
-    'plotly'
-
-    'seaborn'
-
-	'octave_kernel'
-)
-
-# Spyder and Jupyter packages are resolved and installed together.
-$JupyterPackages = @(
-    'spyder'
-
-    'spyder-kernels'
-
-    'ipykernel'
-
-    'jupyter'
-
-    'notebook'
-
-    'jupyterlab'
-
-    'ipython'
-
-    'ipywidgets'
-
-    'jupyterlab_widgets'
-
-    'widgetsnbextension'
-
-    'jupyter_core'
-
-    'jupyter_client'
-
-    'jupyter_server'
-
-    'nbformat'
-
-    'nbconvert'
-)
+# Python package lists are maintained in common/python_pkg_config.py.
+# This file remains standalone for language installers.
 
 # Jupyter notebook working directory (NORMAL configuration; VENV copies mother).
 $LANG_BASE_DIR = "F:/Language"
