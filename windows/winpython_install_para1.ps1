@@ -9,7 +9,8 @@ $JULIA_BASE_PATH = Join-Path $LANG_BASE_INSTALL_PATH 'Julia'
 $OCTAVE_BASE_PATH = Join-Path $LANG_BASE_INSTALL_PATH 'GNU Octave'
 $GNUPLOT_BASE_PATH = Join-Path $LANG_BASE_INSTALL_PATH 'gnuplot'
 $OpenCL_BASE_PATH = Join-Path $LANG_BASE_INSTALL_PATH 'OpenCL'
-$OpenBLAS_BASE_PATH = Join-Path $LANG_BASE_INSTALL_PATH 'OpenBLAS'
+# $OpenBLAS_BASE_PATH = Join-Path $LANG_BASE_INSTALL_PATH 'OpenBLAS'
+$OpenBLAS_BASE_PATH = 'E:\OpenBLAS'
 
 # Python package lists are maintained in common/python_pkg_config.py.
 # This file remains standalone for language installers.
