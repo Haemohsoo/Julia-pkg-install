@@ -285,6 +285,12 @@ install_compatible("QuantumOptics")
 # QuantumToolbox: Numerical simulation of open and closed quantum systems.
 install_compatible("QuantumToolbox")
 
+# https://github.com/JuliaGPU/OpenCL.jl
+# OpenCL: Cross-platform heterogeneous computing using OpenCL devices.
+# Uses the OpenCL runtime; do not hardcode the external SDK directory.
+# GPU driver and device availability must be verified separately.
+install_compatible("OpenCL")
+
 # Optional hardware-dependent GPU packages (enable only when needed):
 # CUDA: NVIDIA GPU programming and array operations.
 # install_compatible("CUDA")
