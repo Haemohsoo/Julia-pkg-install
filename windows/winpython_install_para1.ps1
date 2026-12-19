@@ -2,15 +2,18 @@
 
 # Language installation paths (Windows).
 $LANG_BASE_INSTALL_PATH = 'D:\'
+$LANG_BASE_INSTALL_PATH2 = 'E:\'
+
 $WINPYTHON_BASE_PATH = Join-Path $LANG_BASE_INSTALL_PATH 'winpython'
 $R_BASE_PATH = Join-Path $LANG_BASE_INSTALL_PATH 'R'
 $RUBY_BASE_PATH = Join-Path $LANG_BASE_INSTALL_PATH 'Ruby'
 $JULIA_BASE_PATH = Join-Path $LANG_BASE_INSTALL_PATH 'Julia'
 $OCTAVE_BASE_PATH = Join-Path $LANG_BASE_INSTALL_PATH 'GNU Octave'
 $GNUPLOT_BASE_PATH = Join-Path $LANG_BASE_INSTALL_PATH 'gnuplot'
-$OpenCL_BASE_PATH = Join-Path $LANG_BASE_INSTALL_PATH 'OpenCL'
+
 # $OpenBLAS_BASE_PATH = Join-Path $LANG_BASE_INSTALL_PATH 'OpenBLAS'
-$OpenBLAS_BASE_PATH = 'E:\OpenBLAS'
+$OpenBLAS_BASE_PATH = Join-Path $LANG_BASE_INSTALL_PATH2 'OpenBLAS'
+$OpenCL_BASE_PATH = Join-Path $LANG_BASE_INSTALL_PATH2 'OpenCL'
 
 # Python package lists are maintained in common/python_pkg_config.py.
 # This file remains standalone for language installers.
