@@ -160,7 +160,21 @@ function Set-WinPythonLanguageLibraries([string]$Python,[ValidateSet('','R','rub
     foreach ($key in $settings.Keys) { [Environment]::SetEnvironmentVariable($key,[string]$settings[$key],'Process') }
     return $settings
 }
+# Prioritize the selected interpreter and console scripts in this process only.
+function Set-WinPythonProcessPath([string]$Python) {
+    $pythonDir = Split-Path -Parent (Resolve-Path -LiteralPath $Python -ErrorAction Stop).Path
+    $preferred = @($pythonDir)
+    $scripts = Join-Path $pythonDir 'Scripts'
+    if (Test-Path -LiteralPath $scripts -PathType Container) { $preferred += $scripts }
+    # VENV python.exe is already inside Scripts; do not add Scripts\Scripts.
+    $remaining = @($env:PATH -split ';' | Where-Object {
+        $_ -and ($preferred -notcontains $_.Trim('"').TrimEnd('\'))
+    })
+    $env:PATH = (@($preferred) + $remaining) -join ';'
+}
+
 function Set-WinPythonLocalJupyter([string]$Python) {
+    Set-WinPythonProcessPath $Python
     $prefix = (& $Python -c 'import sys; print(sys.prefix)' | Out-String).Trim()
     if ($LASTEXITCODE -ne 0 -or -not $prefix) { throw 'Cannot resolve Python prefix.' }
     $env:JUPYTER_CONFIG_DIR = Join-Path $prefix 'etc\jupyter'
@@ -606,7 +620,7 @@ function WinPyKernel-Install-LanguageKernels($selected,[string]$Target,[switch]$
                 $libraryEnv['PATH'] = "$rubyBin;$ucrtBin;" + '${PATH}'
                 # Ruby-specific OpenBLAS setting; do not change other kernels.
                 $threadFile = Join-Path (Split-Path -Parent $rubyBin) 'etc\openblas_threads.txt'
-                $rubyThreads = 16
+                $rubyThreads = [Math]::Max(1, [Math]::Min(64, [Environment]::ProcessorCount))
                 if (Test-Path -LiteralPath $threadFile) {
                     if (-not [int]::TryParse((Get-Content -LiteralPath $threadFile -Raw).Trim(), [ref]$rubyThreads) -or $rubyThreads -lt 1 -or $rubyThreads -gt 64) { throw "Invalid Ruby thread configuration: $threadFile" }
                 }

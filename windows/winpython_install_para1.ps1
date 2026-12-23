@@ -11,9 +11,15 @@ $JULIA_BASE_PATH = Join-Path $LANG_BASE_INSTALL_PATH 'Julia'
 $OCTAVE_BASE_PATH = Join-Path $LANG_BASE_INSTALL_PATH 'GNU Octave'
 $GNUPLOT_BASE_PATH = Join-Path $LANG_BASE_INSTALL_PATH 'gnuplot'
 
+# library or numerical softwre folder
 # $OpenBLAS_BASE_PATH = Join-Path $LANG_BASE_INSTALL_PATH 'OpenBLAS'
 $OpenBLAS_BASE_PATH = Join-Path $LANG_BASE_INSTALL_PATH2 'OpenBLAS'
 $OpenCL_BASE_PATH = Join-Path $LANG_BASE_INSTALL_PATH2 'OpenCL'
+$MSYS2_BASE_PATH = Join-Path $LANG_BASE_INSTALL_PATH2 'msys64'
+$Miniforge3_BASE_PATH = Join-Path $LANG_BASE_INSTALL_PATH2 'Miniforge3'
+$CUDA_BASE_PATH = Join-Path $LANG_BASE_INSTALL_PATH2 'CUDA'
+$VCPKG_BASE_PATH = Join-Path $LANG_BASE_INSTALL_PATH2 'vcpkg'
+$ONEAPI_BASE_PATH = Join-Path $LANG_BASE_INSTALL_PATH2 'Intel\oneAPI'
 
 # Python package lists are maintained in common/python_pkg_config.py.
 # This file remains standalone for language installers.
