@@ -196,7 +196,7 @@ install_compatible("IterativeSolvers")
 install_compatible("Krylov")
 
 # Arpack: Iterative eigenvalue and singular value computations.
-install_compatible("Arpack")
+# Arpack is attempted after OrdinaryDiffEq and QuantumOptics (conditional priority).
 
 # FFTW: Fast Fourier transforms using the FFTW library.
 install_compatible("FFTW")
@@ -281,6 +281,7 @@ install_compatible("Turing")
 
 # QuantumOptics: Simulation of quantum optical systems and dynamics.
 install_compatible("QuantumOptics")
+install_compatible("Arpack")
 
 # QuantumToolbox: Numerical simulation of open and closed quantum systems.
 install_compatible("QuantumToolbox")

@@ -7,6 +7,19 @@ steps = [
     "julia_pkg_40-numerical.jl",
     "julia_pkg_50-etc.jl",
 ]
+# Run preflight before any category can modify the project.
+# Verification-only runs do not need an installation plan.
+if !("--verify-only" in ARGS)
+    mktempdir() do folder
+        plan = joinpath(folder, "skip.txt")
+        preflight = joinpath(@__DIR__, "julia_pkg_dependency_preflight.jl")
+        cmd = `$(Base.julia_cmd()) --startup-file=no "--project=@v#.#" --color=no $preflight $ARGS`
+        success(run(ignorestatus(addenv(cmd, "JULIA_INSTALL_SKIP_PLAN" => plan)))) || error("Dependency preflight failed; no category installation started")
+        isfile(plan) || error("Preflight did not produce a plan")
+        ENV["JULIA_INSTALL_CONDITIONAL_SKIP"] = join(readlines(plan), ",")
+        ENV["JULIA_INSTALL_ADAPTIVE_PLAN"] = "1"
+    end
+end
 failed = String[]
 for step in steps
     script = joinpath(@__DIR__, step)

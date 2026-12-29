@@ -61,7 +61,12 @@ function install_compatible(name::AbstractString; min_julia=v"1.6.0", max_julia=
     end
     pkg in JULIA_INSTALL_ATTEMPTED && return pkg in JULIA_INSTALL_READY
     push!(JULIA_INSTALL_ATTEMPTED, pkg)
-    if recovery_mode() && haskey(Pkg.project().dependencies, pkg)
+    if pkg in split(get(ENV, "JULIA_INSTALL_CONDITIONAL_SKIP", ""), ',') && !haskey(Pkg.project().dependencies, pkg)
+        println("[CONDITIONAL SKIP] ", pkg, ": excluded by dependency preflight")
+        push!(JULIA_INSTALL_SKIPPED, pkg)
+        return false
+    end
+    if (recovery_mode() || get(ENV,"JULIA_INSTALL_ADAPTIVE_PLAN","0")=="1") && haskey(Pkg.project().dependencies, pkg)
         println("[REUSE] ", pkg, " (already registered; no upgrade)")
         push!(JULIA_INSTALL_READY, pkg)
         return true
@@ -76,15 +81,20 @@ function install_compatible(name::AbstractString; min_julia=v"1.6.0", max_julia=
             if recovery_mode()
                 # Prefer cached versions, but allow registry versions when needed.
                 Pkg.offline(false)
-                Pkg.add(Pkg.PackageSpec(name=pkg); preserve=Pkg.PRESERVE_TIERED_INSTALLED)
+                Pkg.add(Pkg.PackageSpec(name=pkg); preserve=Pkg.PRESERVE_DIRECT)
             else
-                Pkg.add(Pkg.PackageSpec(name=pkg))
+                Pkg.add(Pkg.PackageSpec(name=pkg); preserve=Pkg.PRESERVE_DIRECT)
             end
         end
         protect_versions()
         if !recovery_mode()
             verify_package(pkg) || error("Package import failed: $pkg")
         end
+    end
+    if !ok && !(pkg in ("JET", "OrdinaryDiffEq")) && get(ENV, "JULIA_INSTALL_LAST_RESOLVER_CONFLICT", "0") == "1"
+        println("[CONDITIONAL SKIP] ", pkg, ": resolver conflict; existing registration retained if present")
+        push!(JULIA_INSTALL_SKIPPED, pkg)
+        return false
     end
     push!(ok ? JULIA_INSTALL_READY : JULIA_INSTALL_FAILED, pkg)
     return ok
@@ -205,13 +215,17 @@ function dependency_versions()
     Dict(uuid => (info.name, info.version) for (uuid, info) in Pkg.dependencies() if info.version !== nothing)
 end
 
-function check_downgrades(before)
+function check_downgrades(before, direct_before)
+    current = Pkg.project().dependencies
+    for (name, uuid) in direct_before
+        get(current, name, nothing) == uuid || error("Existing direct dependency removed or replaced: $name")
+    end
     for (uuid, (name, version)) in dependency_versions()
         haskey(before, uuid) || continue
         old = before[uuid][2]
         version < old || continue
         println("[DOWNGRADE] ", name, ": ", old, " -> ", version)
-        if "--no-downgrade" in ARGS || (version.major < old.major && !("--allow-downgrade" in ARGS))
+        if uuid in values(direct_before) || "--no-downgrade" in ARGS
             error("Downgrade policy rejected $name: $old -> $version")
         end
     end
@@ -241,8 +255,10 @@ function verify_python_bridges()
 end
 
 function staged_transaction(operation, original, label)
+    ENV["JULIA_INSTALL_LAST_RESOLVER_CONFLICT"] = "0"
     mkpath(original)
     before = dependency_versions()
+    direct_before = copy(Pkg.project().dependencies)
     files = project_files(original)
     for f in files
         t = read(joinpath(original, f), String)
@@ -267,7 +283,7 @@ function staged_transaction(operation, original, label)
             Pkg.activate(stage)
             println("[STAGED] ", label)
             operation(stage)
-            check_downgrades(before)
+            check_downgrades(before, direct_before)
             protect_versions()
             if !recovery_mode() || label == "plot-repair"
                 child_test(stage, "using Pkg; Pkg.precompile(; strict=true)") || error("Staged strict precompile failed")
@@ -304,6 +320,9 @@ function staged_transaction(operation, original, label)
                 println("[REJECTED] Global TOML files unchanged")
             end
             err isa InterruptException && rethrow()
+            if occursin("Unsatisfiable requirements detected", sprint(showerror, err))
+                ENV["JULIA_INSTALL_LAST_RESOLVER_CONFLICT"] = "1"
+            end
             @error "Transaction failed" operation=label exception=(err, catch_backtrace())
             return false
         finally
