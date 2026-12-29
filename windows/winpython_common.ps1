@@ -320,7 +320,7 @@ function WinPyKernel-Get-RIsolationEnv([string]$Exe) {
     foreach ($path in @($root,"$root/library","$root/etc")) {
         if (-not (Test-Path -LiteralPath $path -PathType Container)) { throw "Missing R directory: $path" }
     }
-     $settings = @{R_HOME=$root;R_LIBS="$root/library";R_LIBS_USER="$root/library";R_LIBS_SITE="$root/library";R_USER=$root;R_PROFILE_USER="$root/etc/.Rprofile";R_ENVIRON_USER="$root/etc/.Renviron"}
+     $settings = @{R_HOME=$root;R_LIBS="$root/library";R_LIBS_USER="$root/library";R_LIBS_SITE="$root/library";R_USER=$root;R_PROFILE_USER="$root/etc/.Rprofile";R_ENVIRON_USER="$root/etc/.Renviron";LANGUAGE="en"}
     # Read the managed OpenBLAS setting for this R installation only.
     $threadFile = Join-Path $root 'etc/openblas_threads.txt'
     if (Test-Path -LiteralPath $threadFile -PathType Leaf) {
@@ -508,7 +508,7 @@ function WinPyKernel-Install-LanguageKernels($selected,[string]$Target,[switch]$
     foreach ($lang in $languages | Where-Object { $Target -eq "all" -or $_.Language -eq $Target }) {
         $stage = 'Runtime detection'
         $savedLanguageEnv = @{}
-        foreach ($key in @('PYDEVD_DISABLE_FILE_VALIDATION','JULIA_DEPOT_PATH','JULIA_PROJECT','JULIA_LOAD_PATH','OCTAVE_INITFILE','JUPYTER','IJULIA_NODEFAULTKERNEL','R_LIBS','R_LIBS_USER','R_LIBS_SITE','GEM_HOME','GEM_PATH','PATH','WINPY_OCTAVE_PACKAGE_ROOT','R_HOME','R_USER','R_PROFILE_USER','R_ENVIRON_USER','OPENBLAS_NUM_THREADS','GEMRC','IRBRC','BUNDLE_USER_HOME')) {
+        foreach ($key in @('PYDEVD_DISABLE_FILE_VALIDATION','JULIA_DEPOT_PATH','JULIA_PROJECT','JULIA_LOAD_PATH','OCTAVE_INITFILE','JUPYTER','IJULIA_NODEFAULTKERNEL','R_LIBS','R_LIBS_USER','R_LIBS_SITE','GEM_HOME','GEM_PATH','PATH','WINPY_OCTAVE_PACKAGE_ROOT','R_HOME','R_USER','R_PROFILE_USER','R_ENVIRON_USER','LANGUAGE','OPENBLAS_NUM_THREADS','GEMRC','IRBRC','BUNDLE_USER_HOME')) {
             $savedLanguageEnv[$key] = [Environment]::GetEnvironmentVariable($key,'Process')
         }
         try {
@@ -588,7 +588,7 @@ function WinPyKernel-Install-LanguageKernels($selected,[string]$Target,[switch]$
                 Write-Host "[R HOME] $($rSettings.R_HOME)"
                 Write-Host "[R LIBRARY] $($rSettings.R_LIBS)"
                 # Use the same startup flags as the final kernel; fail on startup overrides.
-                $rProbe = 'n <- function(x) normalizePath(x,winslash="/",mustWork=FALSE); h <- n(R.home()); l <- n(file.path(h,"library")); stopifnot(identical(n(Sys.getenv("R_HOME")),h),identical(n(path.expand("~")),h),identical(n(Sys.getenv("R_USER")),h),all(n(Sys.getenv(c("R_LIBS","R_LIBS_USER","R_LIBS_SITE")))==l),identical(n(.libPaths()),l),identical(n(.Library),l),identical(n(Sys.getenv("R_PROFILE_USER")),n(file.path(h,"etc/.Rprofile"))),identical(n(Sys.getenv("R_ENVIRON_USER")),n(file.path(h,"etc/.Renviron"))))'
+                $rProbe = 'n <- function(x) normalizePath(x,winslash="/",mustWork=FALSE); h <- n(R.home()); l <- n(file.path(h,"library")); stopifnot(identical(Sys.getenv("LANGUAGE"),"en"),identical(n(Sys.getenv("R_HOME")),h),identical(n(path.expand("~")),h),identical(n(Sys.getenv("R_USER")),h),all(n(Sys.getenv(c("R_LIBS","R_LIBS_USER","R_LIBS_SITE")))==l),identical(n(.libPaths()),l),identical(n(.Library),l),identical(n(Sys.getenv("R_PROFILE_USER")),n(file.path(h,"etc/.Rprofile"))),identical(n(Sys.getenv("R_ENVIRON_USER")),n(file.path(h,"etc/.Renviron"))))'
                 & $install.Exe --no-save --no-restore --slave -e ($rProbe.Replace('"','\"')) | Out-Host
                 if ($LASTEXITCODE -ne 0) { throw 'Standalone R isolation probe failed.' }
                 Write-Host '[STANDALONE R ISOLATION PASSED]'
@@ -888,7 +888,7 @@ async def main():
             os.environ.pop('GEM_HOME', None)
             os.environ.pop('GEM_PATH', None)
         if m.kernel_spec.language.lower() == 'r':
-            for key in ('R_HOME', 'R_LIBS', 'R_LIBS_USER', 'R_LIBS_SITE', 'R_USER', 'R_PROFILE_USER', 'R_ENVIRON_USER'):
+            for key in ('R_HOME', 'R_LIBS', 'R_LIBS_USER', 'R_LIBS_SITE', 'R_USER', 'R_PROFILE_USER', 'R_ENVIRON_USER', 'LANGUAGE'):
                 os.environ.pop(key, None)
         await asyncio.wait_for(m.start_kernel(), timeout=180)
         c = m.client()
@@ -911,7 +911,7 @@ async def main():
                 raise RuntimeError('Ruby gem isolation verification failed: ' + str(reply['content']))
             print('[RUBY GEM ISOLATION TEST PASSED]')
         if m.kernel_spec.language.lower() == 'r':
-            command = 'n <- function(x) normalizePath(x,winslash="/",mustWork=FALSE); h <- n(R.home()); l <- n(file.path(h,"library")); stopifnot(identical(n(Sys.getenv("R_HOME")),h),identical(n(path.expand("~")),h),identical(n(Sys.getenv("R_USER")),h),all(n(Sys.getenv(c("R_LIBS","R_LIBS_USER","R_LIBS_SITE")))==l),identical(n(.libPaths()),l),identical(n(.Library),l),identical(n(Sys.getenv("R_PROFILE_USER")),n(file.path(h,"etc/.Rprofile"))),identical(n(Sys.getenv("R_ENVIRON_USER")),n(file.path(h,"etc/.Renviron"))))'
+            command = 'n <- function(x) normalizePath(x,winslash="/",mustWork=FALSE); h <- n(R.home()); l <- n(file.path(h,"library")); stopifnot(identical(Sys.getenv("LANGUAGE"),"en"),identical(n(Sys.getenv("R_HOME")),h),identical(n(path.expand("~")),h),identical(n(Sys.getenv("R_USER")),h),all(n(Sys.getenv(c("R_LIBS","R_LIBS_USER","R_LIBS_SITE")))==l),identical(n(.libPaths()),l),identical(n(.Library),l),identical(n(Sys.getenv("R_PROFILE_USER")),n(file.path(h,"etc/.Rprofile"))),identical(n(Sys.getenv("R_ENVIRON_USER")),n(file.path(h,"etc/.Renviron"))))'
             reply = await c.execute_interactive(command, timeout=60)
             if reply['content']['status'] != 'ok':
                 raise RuntimeError('R isolation verification failed: ' + str(reply['content']))
