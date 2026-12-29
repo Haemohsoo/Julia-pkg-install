@@ -35,6 +35,16 @@ $ANACONDA3_INSTALL_PATH = Join-Path $LANG_BASE_INSTALL_PATH 'Anaconda3'
 
 
 #####
+# vscode related definitions
+#####
+$VSCODE_CONF_PATH       = Join-Path $LANG_BASE_INSTALL_PATH 'VSCode'
+$VSCODE_R_CONF_PATH = Join-Path $VSCODE_CONF_PATH 'R'
+$VSCODE_RUBY_CONF_PATH = Join-Path $VSCODE_CONF_PATH 'Ruby'
+$VSCODE_JULIA_CONF_PATH = Join-Path $VSCODE_CONF_PATH 'Julia'
+$VSCODE_OCTAVE_CONF_PATH = Join-Path $VSCODE_CONF_PATH 'Octave'
+$VSCODE_PYTHON_CONF_PATH = Join-Path $VSCODE_CONF_PATH 'Python'
+
+#####
 # library or numerical softwre folder
 #####
 $GNUPLOT_INSTALL_PATH    = Join-Path $LANG_BASE_INSTALL_PATH 'gnuplot'
@@ -84,3 +94,4 @@ $CPP_WORK_DIR     = Join-Path $LANG_BASE_DIR 'CPP\CPP_Working_Directory'
 $JAMOVI_WORK_DIR  = Join-Path $LANG_BASE_DIR 'jamovi\jamovi_Working_Directory'
 $KNIME_WORK_SPACE = Join-Path $LANG_BASE_DIR 'knime\knime-workspace'
 $MATLAB_WORK_DIR  = Join-Path $LANG_BASE_DIR 'Matlab\Matlab_Working_Directory'
+$VSCODE_WORK_DIR = Join-Path $LANG_BASE_DIR 'VSCode\VSCode_Working_Directory'

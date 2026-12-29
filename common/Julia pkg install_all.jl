@@ -10,7 +10,7 @@ steps = [
 failed = String[]
 for step in steps
     script = joinpath(@__DIR__, step)
-    cmd = `$(Base.julia_cmd()) --startup-file=no --project=@v#.# --color=no $script $ARGS`
+    cmd = `$(Base.julia_cmd()) --startup-file=no "--project=@v#.#" --color=no $script $ARGS`
     try
         success(run(ignorestatus(cmd))) || push!(failed, step)
     catch err
