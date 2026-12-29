@@ -15,16 +15,16 @@ try {
     $ConfigPS1 = Join-Path $PSScriptRoot 'winpython_install_para1.ps1'
     if (-not (Test-Path -LiteralPath $ConfigPS1 -PathType Leaf)) { throw "Missing configuration: $ConfigPS1" }
     . $ConfigPS1
-    if (-not $JULIA_BASE_PATH) { throw 'JULIA_BASE_PATH is not defined.' }
-    if (-not (Test-Path -LiteralPath $JULIA_BASE_PATH -PathType Container)) {
-        throw "Invalid JULIA_BASE_PATH: $JULIA_BASE_PATH"
+    if (-not $JULIA_INSTALL_PATH) { throw 'JULIA_INSTALL_PATH is not defined.' }
+    if (-not (Test-Path -LiteralPath $JULIA_INSTALL_PATH -PathType Container)) {
+        throw "Invalid JULIA_INSTALL_PATH: $JULIA_INSTALL_PATH"
     }
-    $JULIA_DEPOT_PATH = Join-Path $JULIA_BASE_PATH '.Julia'
+    $JULIA_DEPOT_PATH = Join-Path $JULIA_INSTALL_PATH '.Julia'
     Write-Host "[CONFIG] $ConfigPS1"
-    Write-Host "[JULIA_BASE_PATH] $JULIA_BASE_PATH"
+    Write-Host "[JULIA_INSTALL_PATH] $JULIA_INSTALL_PATH"
     $env:JULIA_DEPOT_PATH = $JULIA_DEPOT_PATH
     Write-Host "[JULIA_DEPOT_PATH] $JULIA_DEPOT_PATH"
-    $Installed = @(Get-ChildItem -LiteralPath $JULIA_BASE_PATH -Directory | ForEach-Object {
+    $Installed = @(Get-ChildItem -LiteralPath $JULIA_INSTALL_PATH -Directory | ForEach-Object {
         $Exe = Join-Path $_.FullName 'bin\julia.exe'
         if (Test-Path -LiteralPath $Exe -PathType Leaf) {
             $VersionText = & $Exe --startup-file=no --version

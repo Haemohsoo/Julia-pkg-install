@@ -10,18 +10,18 @@ function Get-WinPythonPaths {
     . $ConfigurationFile
     $values = @{
         LANG_BASE_INSTALL_PATH = $LANG_BASE_INSTALL_PATH
-        WINPYTHON_BASE_PATH = $WINPYTHON_BASE_PATH
-        R_BASE_PATH = $R_BASE_PATH
-        RUBY_BASE_PATH = $RUBY_BASE_PATH
-        JULIA_BASE_PATH = $JULIA_BASE_PATH
-        OCTAVE_BASE_PATH = $OCTAVE_BASE_PATH
+        WINPYTHON_INSTALL_PATH = $WINPYTHON_INSTALL_PATH
+        R_INSTALL_PATH = $R_INSTALL_PATH
+        RUBY_INSTALL_PATH = $RUBY_INSTALL_PATH
+        JULIA_INSTALL_PATH = $JULIA_INSTALL_PATH
+        OCTAVE_INSTALL_PATH = $OCTAVE_INSTALL_PATH
     }
     $suffixes = @{
-        WINPYTHON_BASE_PATH = 'winpython'
-        R_BASE_PATH = 'R'
-        RUBY_BASE_PATH = 'Ruby'
-        JULIA_BASE_PATH = 'Julia'
-        OCTAVE_BASE_PATH = 'GNU Octave'
+        WINPYTHON_INSTALL_PATH = 'winpython'
+        R_INSTALL_PATH = 'R'
+        RUBY_INSTALL_PATH = 'Ruby'
+        JULIA_INSTALL_PATH = 'Julia'
+        OCTAVE_INSTALL_PATH = 'GNU Octave'
     }
     $inheritedBase = $env:LANG_BASE_INSTALL_PATH
     if ($inheritedBase -and $inheritedBase -notmatch '%' -and [IO.Path]::IsPathRooted($inheritedBase)) {
@@ -59,7 +59,7 @@ function Initialize-WinPythonParameters {
 function Resolve-WinPythonRoot {
  param([string]$Requested = '')
  $paths = Get-WinPythonPaths
- $options = @($paths.WINPYTHON_BASE_PATH)
+ $options = @($paths.WINPYTHON_INSTALL_PATH)
  if ($Requested) { $options = @($Requested) }
  foreach($option in $options) {
   if ([string]::IsNullOrWhiteSpace($option) -or $option.Contains('%') -or $option.Contains('$')) { continue }
@@ -102,12 +102,12 @@ function Get-WinPythonParent {
  return $null
 }
 function Get-WinPythonEnvironments {
- param([string]$Base=$env:WINPYTHON_BASE_PATH)
- if (-not $Base) { Initialize-WinPythonParameters; $Base=$env:WINPYTHON_BASE_PATH }
+ param([string]$Base=$env:WINPYTHON_INSTALL_PATH)
+ if (-not $Base) { Initialize-WinPythonParameters; $Base=$env:WINPYTHON_INSTALL_PATH }
  return @(Get-WinPythonInstallations -Root $Base)
 }
 function Select-WinPythonEnvironment {
-    param([ValidateSet('NORMAL','VENV','ALL')][string]$Type='ALL',[string]$Base=$env:WINPYTHON_BASE_PATH)
+    param([ValidateSet('NORMAL','VENV','ALL')][string]$Type='ALL',[string]$Base=$env:WINPYTHON_INSTALL_PATH)
     $items = @(Get-WinPythonEnvironments -Base $Base | Where-Object { $Type -eq 'ALL' -or $_.Type -eq $Type })
     if ($items.Count -eq 0) { throw "No valid $Type WinPython environments found in $Base" }
     Write-Host "`nAvailable WinPython environments ($Type):"
@@ -144,7 +144,7 @@ function Set-WinPythonLanguageLibraries([string]$Python,[ValidateSet('','R','rub
         $root = Join-Path $group 'language_packages'
         if ($Language -eq 'julia') {
             $paths = Get-WinPythonPaths
-            $sharedJulia = Join-Path $paths.JULIA_BASE_PATH '.Julia'
+            $sharedJulia = Join-Path $paths.JULIA_INSTALL_PATH '.Julia'
             # Use the same version-specific global project as Julia REPL.
             # Existing local Julia projects are preserved but no longer used.
             $settings['JULIA_DEPOT_PATH'] = $sharedJulia
@@ -448,7 +448,7 @@ function WinPyKernel-Get-ProtectedLanguageDirectory($selected,[string]$Language)
     if ($group -ine [IO.Path]::GetFullPath($selected.Directory).TrimEnd('\')) { throw 'Environment directory mismatch.' }
     $path = Join-Path (Join-Path $group 'language_packages') $names[$Language]
     $paths = Get-WinPythonPaths
-    foreach ($key in @('R_BASE_PATH','RUBY_BASE_PATH','JULIA_BASE_PATH','OCTAVE_BASE_PATH')) {
+    foreach ($key in @('R_INSTALL_PATH','RUBY_INSTALL_PATH','JULIA_INSTALL_PATH','OCTAVE_INSTALL_PATH')) {
         $protected = [IO.Path]::GetFullPath($paths[$key]).TrimEnd('\')
         if ($path -ieq $protected -or $path.StartsWith($protected+'\',[StringComparison]::OrdinalIgnoreCase) -or $protected.StartsWith($path+'\',[StringComparison]::OrdinalIgnoreCase)) { throw "Shared runtime/depot overlap: $path" }
     }

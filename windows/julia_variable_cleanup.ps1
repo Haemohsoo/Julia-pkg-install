@@ -44,8 +44,8 @@ try {
     $config = Join-Path $PSScriptRoot 'winpython_install_para1.ps1'
     if (!(Test-Path -LiteralPath $config -PathType Leaf)) { throw "Missing configuration: $config" }
     . $config
-    if (-not $JULIA_BASE_PATH) { throw 'JULIA_BASE_PATH is not defined.' }
-    $base = [IO.Path]::GetFullPath($JULIA_BASE_PATH).TrimEnd('\')
+    if (-not $JULIA_INSTALL_PATH) { throw 'JULIA_INSTALL_PATH is not defined.' }
+    $base = [IO.Path]::GetFullPath($JULIA_INSTALL_PATH).TrimEnd('\')
     if (!(Test-Path -LiteralPath $base -PathType Container)) { throw "Julia base folder not found: $base" }
     $admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
     $form = New-Object Windows.Forms.Form
@@ -81,7 +81,7 @@ try {
         $script:snapshots=@{}
         $seen=@{}
         $installed=@(Get-ChildItem -LiteralPath $base -Directory | Where-Object { $_.Name -match '^Julia-\d' -and (Test-Path -LiteralPath (Join-Path $_.FullName 'bin\julia.exe') -PathType Leaf) })
-        $info.Text="JULIA_BASE_PATH: $base`r`nAdministrator: $admin`r`nInstalled Julia folders:`r`n" + (($installed | ForEach-Object { $_.FullName }) -join "`r`n")
+        $info.Text="JULIA_INSTALL_PATH: $base`r`nAdministrator: $admin`r`nInstalled Julia folders:`r`n" + (($installed | ForEach-Object { $_.FullName }) -join "`r`n")
         $info.AppendText("`r`nProcess Julia PATH:`r`n" + ((@($env:Path -split ';' | Where-Object { $_ -match 'Julia' })) -join "`r`n"))
         if (!$installed.Count) { $info.AppendText('None detected; cleanup disabled for safety.') }
         foreach ($scope in @('Machine','User')) {

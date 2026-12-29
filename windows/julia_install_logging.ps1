@@ -27,11 +27,11 @@ try {
     Write-Log "`n========== START $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') =========="
     Write-Log "[RUN] $scriptPath"
     . (Join-Path $PSScriptRoot 'winpython_install_para1.ps1')
-    if (-not $JULIA_BASE_PATH) { throw 'JULIA_BASE_PATH is not defined.' }
+    if (-not $JULIA_INSTALL_PATH) { throw 'JULIA_INSTALL_PATH is not defined.' }
     # Respect an explicit executable; otherwise select the latest installed release.
     $exe = $env:JULIA_EXE
     if (-not $exe) {
-        $candidates = @(Get-ChildItem -LiteralPath $JULIA_BASE_PATH -Directory | ForEach-Object {
+        $candidates = @(Get-ChildItem -LiteralPath $JULIA_INSTALL_PATH -Directory | ForEach-Object {
             if ($_.Name -match '^Julia-(\d+\.\d+\.\d+)$') {
                 $v = [version]$Matches[1]
                 $p = Join-Path $_.FullName 'bin\julia.exe'
@@ -40,12 +40,12 @@ try {
                 }
             }
         } | Sort-Object Version -Descending)
-        if ($candidates.Count -eq 0) { throw 'No Julia release found under JULIA_BASE_PATH.' }
+        if ($candidates.Count -eq 0) { throw 'No Julia release found under JULIA_INSTALL_PATH.' }
         $exe = $candidates[0].Exe
     }
     # RCall uses the existing R installation; do not change permanent PATH.
-    if (-not $env:R_HOME -and $R_BASE_PATH -and (Test-Path -LiteralPath $R_BASE_PATH)) {
-        $r = @(Get-ChildItem -LiteralPath $R_BASE_PATH -Directory | ForEach-Object {
+    if (-not $env:R_HOME -and $R_INSTALL_PATH -and (Test-Path -LiteralPath $R_INSTALL_PATH)) {
+        $r = @(Get-ChildItem -LiteralPath $R_INSTALL_PATH -Directory | ForEach-Object {
             if ($_.Name -match '^R-(\d+\.\d+\.\d+)$') {
                 $v = [version]$Matches[1]
                 if ((Test-Path (Join-Path $_.FullName 'bin\Rscript.exe')) -or (Test-Path (Join-Path $_.FullName 'bin\x64\Rscript.exe'))) {
@@ -58,7 +58,7 @@ try {
     # Keep the existing Windows-specific Kaleido fallback policy.
     $env:JULIA_INSTALL_KALEIDO_FALLBACK = '1'
     Write-Log "[R_HOME] $env:R_HOME"
-    $env:JULIA_DEPOT_PATH = Join-Path $JULIA_BASE_PATH '.Julia'
+    $env:JULIA_DEPOT_PATH = Join-Path $JULIA_INSTALL_PATH '.Julia'
     $env:IJULIA_NODEFAULTKERNEL = '1'
     $env:JULIA_PROJECT = '@v#.#'
     $env:JULIA_LOAD_PATH = '@;@v#.#;@stdlib'
