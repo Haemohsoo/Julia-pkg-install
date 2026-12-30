@@ -55,6 +55,23 @@ try {
         } | Sort-Object Version -Descending)
         if ($r.Count -gt 0) { $env:R_HOME = $r[0].Home }
     }
+    # Discover WinPython for diagnostics only; do not change either Python bridge.
+    if ([IO.Path]::GetFileName($scriptPath) -in @('julia_pkg_transactional_install.jl','julia_pkg_pyplot_repair.jl')) {
+        $env:JULIA_INSTALL_WINPYTHON_EXE = ''
+        if ($WINPYTHON_INSTALL_PATH -and (Test-Path -LiteralPath $WINPYTHON_INSTALL_PATH)) {
+            $wp = @(Get-ChildItem -LiteralPath $WINPYTHON_INSTALL_PATH -Directory | ForEach-Object {
+                if ($_.Name -match '^WPy64-(\d+)$') {
+                    $v = [long]$Matches[1]
+                    $p = Join-Path $_.FullName 'python\python.exe'
+                    if (Test-Path -LiteralPath $p -PathType Leaf) {
+                        [pscustomobject]@{ Version = $v; Exe = $p }
+                    }
+                }
+            } | Sort-Object Version -Descending)
+            if ($wp.Count -gt 0) { $env:JULIA_INSTALL_WINPYTHON_EXE = $wp[0].Exe }
+        }
+        Write-Log "[WINPYTHON CANDIDATE] $env:JULIA_INSTALL_WINPYTHON_EXE"
+    }
     # Keep the existing Windows-specific Kaleido fallback policy.
     $env:JULIA_INSTALL_KALEIDO_FALLBACK = '1'
     Write-Log "[R_HOME] $env:R_HOME"

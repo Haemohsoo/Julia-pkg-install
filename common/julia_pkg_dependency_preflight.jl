@@ -3,6 +3,7 @@ using Pkg
 using TOML
 using SHA
 const STEPS = ["01-essential", "10-dataformat", "20-languages", "30-plotting", "40-numerical", "50-etc"]
+const DISABLED_LEGACY = Set(["PyCall", "PyPlot", "ExcelReaders", "ExcelFiles"])
 const MINIMUM = Dict("Unitful"=>v"1.29.0", "Latexify"=>v"0.16.17", "Plots"=>v"1.41.9", "Blink"=>v"0.12.9", "WebSockets"=>v"1.6.0")
 files(dir) = sort(filter(f -> occursin(r"^(Julia)?(Project|Manifest)(-v[0-9.]+)?\.toml$", f), readdir(dir)))
 snapshot(dir) = Dict(f=>bytes2hex(sha256(read(joinpath(dir,f)))) for f in files(dir))
@@ -77,6 +78,8 @@ function main()
                             println("[TRY] ", strategy, ": ", join(group, ", "))
                             Pkg.add([Pkg.PackageSpec(name=n) for n in group]; preserve=strategy)
                             after = versions(); current = Pkg.project().dependencies
+                            introduced = intersect(DISABLED_LEGACY, setdiff(Set(p.name for p in values(Pkg.dependencies())), Set(n for (n,v) in values(before))))
+                            isempty(introduced) || error("POLICY: disabled legacy dependency introduced: " * join(sort!(collect(introduced)), ", "))
                             for (n,u) in olddirect
                                 get(current,n,nothing)==u || error("POLICY: direct dependency removed: $n")
                                 if haskey(before,u)

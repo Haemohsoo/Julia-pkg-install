@@ -78,7 +78,7 @@ println("Installing packages for Julia ", VERSION)
 # Recommended replacement packages
 #####
 # Legacy package	Recommended package		Installation recommendation
-# PyPlot.jl			PythonPlot.jl			Keep both for backward compatibility
+# PyPlot.jl			PythonPlot.jl			Prefer PythonPlot; PyPlot disabled
 # PGFPlots.jl		PGFPlotsX.jl			Install PGFPlotsX only
 # Gadfly.jl			Gadfly.jl				Keep as an independent plotting package
 # Bokeh.jl			PlotlyJS.jl				Install PlotlyJS only
@@ -136,7 +136,8 @@ install_compatible("Contour")
 # Load packages in your project when needed (avoids namespace conflicts): using Conda
 # Disabled automatic environment modification: ENV["PATH"] = Conda.bin_dir(Conda.ROOTENV) * ";" * ENV["PATH"]
 # PyPlot: Matplotlib plotting through the PyCall Python bridge.
-install_compatible("PyPlot")
+# Disabled: PyPlot uses PyCall; prefer PythonPlot to avoid observed interoperability crashes.
+# install_compatible("PyPlot")
 # Load packages in your project when needed (avoids namespace conflicts): using PyPlot
 
 # https://github.com/JuliaPy/Conda.jl/pull/170
@@ -414,7 +415,7 @@ install_compatible("TidierPlots")
 
 # Additional scientific visualization packages (2026 recommendations)
 # PythonPlot uses PythonCall, while the existing PyPlot uses PyCall.
-# Keep PyPlot/PyCall for backward compatibility.
+# PyPlot/PyCall declarations retained but disabled due to interoperability failures.
 # Moved to julia_pkg_20-languages.jl: install_compatible("PythonCall")
 # PythonPlot: Matplotlib plotting through the PythonCall bridge.
 install_compatible("PythonPlot")

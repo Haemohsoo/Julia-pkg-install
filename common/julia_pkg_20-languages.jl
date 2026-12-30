@@ -21,7 +21,8 @@ install_compatible("PythonCall")
 
 # PyCall: established Python bridge used by PyPlot.
 # PyCall: Calls Python functions and libraries from Julia.
-install_compatible("PyCall")
+# Disabled: PyCallExt precompile failures and suspected PyCall/PythonCall kernel conflicts; prefer PythonCall.
+# install_compatible("PyCall")
 
 # R interoperability
 # RCall requires a separately installed, compatible R environment.

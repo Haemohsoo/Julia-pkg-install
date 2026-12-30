@@ -24,18 +24,24 @@ install_compatible("CSV")
 # https://github.com/queryverse/ExcelFiles.jl
 # after dataframe
 # ExcelFiles: Loads Excel spreadsheets through the FileIO ecosystem.
-install_compatible("ExcelFiles")
+# Disabled: ExcelFiles 0.6.1 requires ExcelReaders and indirectly PyCall. Use XLSX instead.
+# install_compatible("ExcelFiles")
 # using ExcelFiles, DataFrames
 # Load packages in your project when needed (avoids namespace conflicts): using ExcelFiles
 
 
 # https://felipenoris.github.io/XLSX.jl/stable/
 # XLSX: Reads and writes Excel XLSX workbooks.
-install_compatible("XLSX")
+if !haskey(Pkg.project().dependencies, "XLSX")
+    install_compatible("XLSX")
+else
+    println("[REUSE] XLSX (already registered; no upgrade)")
+end
 # Load packages in your project when needed (avoids namespace conflicts): using XLSX
 
 # https://github.com/queryverse/ExcelReaders.jl
 # ExcelReaders: Legacy Excel spreadsheet reading interface.
+# Disabled: installed ExcelReaders 0.11.0 requires PyCall; prefer XLSX for modern Excel files.
 # Optional legacy package; disabled to avoid compatibility failures: Pkg.add("ExcelReaders")
 # Optional legacy package; disabled: using ExcelReaders
 

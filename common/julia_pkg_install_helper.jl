@@ -9,6 +9,7 @@ const JULIA_INSTALL_SKIPPED = String[]
 const JULIA_INSTALL_READY = String[]
 const JULIA_INSTALL_VERIFIED = String[]
 const JULIA_INSTALL_WARNINGS = String[]
+const JULIA_DISABLED_LEGACY = Set(["PyCall", "PyPlot", "ExcelReaders", "ExcelFiles"])
 
 verify_only() = "--verify-only" in ARGS
 retry_only() = "--retry-failed" in ARGS
@@ -46,6 +47,11 @@ end
 
 function install_compatible(name::AbstractString; min_julia=v"1.6.0", max_julia=nothing)
     pkg = String(name)
+    if pkg in JULIA_DISABLED_LEGACY
+        println("[DISABLED] ", pkg, ": prefer PythonCall/PythonPlot/XLSX")
+        push!(JULIA_INSTALL_SKIPPED, pkg)
+        return false
+    end
     if VERSION < min_julia || (max_julia !== nothing && VERSION >= max_julia)
         println("[SKIP] ", pkg, ": Julia version outside requested range")
         push!(JULIA_INSTALL_SKIPPED, pkg)
@@ -283,6 +289,8 @@ function staged_transaction(operation, original, label)
             Pkg.activate(stage)
             println("[STAGED] ", label)
             operation(stage)
+            introduced = intersect(JULIA_DISABLED_LEGACY, setdiff(installed_names(), Set(n for (n,v) in values(before))))
+            isempty(introduced) || error("Disabled legacy dependency introduced: " * join(sort!(collect(introduced)), ", "))
             check_downgrades(before, direct_before)
             protect_versions()
             if !recovery_mode() || label == "plot-repair"
