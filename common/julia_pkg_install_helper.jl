@@ -9,6 +9,7 @@ const JULIA_INSTALL_SKIPPED = String[]
 const JULIA_INSTALL_READY = String[]
 const JULIA_INSTALL_VERIFIED = String[]
 const JULIA_INSTALL_WARNINGS = String[]
+const JULIA_NATIVE_STRICT = Set(["CxxWrap", "Clang", "CEnum"])
 const JULIA_DISABLED_LEGACY = Set(["PyCall", "PyPlot", "ExcelReaders", "ExcelFiles"])
 
 verify_only() = "--verify-only" in ARGS
@@ -72,14 +73,16 @@ function install_compatible(name::AbstractString; min_julia=v"1.6.0", max_julia=
         push!(JULIA_INSTALL_SKIPPED, pkg)
         return false
     end
-    if (recovery_mode() || get(ENV,"JULIA_INSTALL_ADAPTIVE_PLAN","0")=="1") && haskey(Pkg.project().dependencies, pkg)
+    if (pkg in JULIA_NATIVE_STRICT || recovery_mode() || get(ENV,"JULIA_INSTALL_ADAPTIVE_PLAN","0")=="1") && haskey(Pkg.project().dependencies, pkg)
         println("[REUSE] ", pkg, " (already registered; no upgrade)")
         push!(JULIA_INSTALL_READY, pkg)
         return true
     end
     original = dirname(Base.active_project())
     ok = staged_transaction(original, "install-" * pkg) do stage
-        if haskey(Pkg.project().dependencies, pkg)
+        if pkg in JULIA_NATIVE_STRICT
+            Pkg.add(Pkg.PackageSpec(name=pkg); preserve=Pkg.PRESERVE_ALL)
+        elseif haskey(Pkg.project().dependencies, pkg)
             println("\n[UPDATE] ", pkg)
             Pkg.update(pkg)
         else
@@ -92,7 +95,7 @@ function install_compatible(name::AbstractString; min_julia=v"1.6.0", max_julia=
                 Pkg.add(Pkg.PackageSpec(name=pkg); preserve=Pkg.PRESERVE_DIRECT)
             end
         end
-        protect_versions()
+        pkg in JULIA_NATIVE_STRICT || protect_versions()
         if !recovery_mode()
             verify_package(pkg) || error("Package import failed: $pkg")
         end
@@ -161,6 +164,39 @@ end
 
 function verify_plotting(; required=false, export_files=false)
     direct = Pkg.project().dependencies
+    # PlotlyJS is optional when dependency resolution skips it.
+    if !haskey(direct, "PlotlyJS")
+        needed = export_files ? ["PlotlyBase", "PlotlyKaleido"] : ["PlotlyBase"]
+        if !all(n -> haskey(direct, n), needed)
+            println("[SKIP] PlotlyBase fallback requires: ", join(needed, ", "))
+            return !required
+        end
+        println("[TEST] PlotlyBase fallback (PlotlyJS absent)")
+        code = raw"""
+            import PlotlyBase
+            x = collect(range(0, 2*pi; length=100))
+            p = PlotlyBase.Plot([PlotlyBase.scatter(x=x, y=sin.(x))])
+            println("[PLOT OBJECT OK] PlotlyBase")
+            """
+        if export_files
+            code *= raw"""
+                import PlotlyKaleido
+                if haskey(ENV, "JULIA_INSTALL_KALEIDO_FALLBACK")
+                    PlotlyKaleido.USE_KALEIDO_FALLBACK[] = ENV["JULIA_INSTALL_KALEIDO_FALLBACK"] == "1"
+                end
+                PlotlyKaleido.start()
+                mktempdir() do folder
+                    for ext in ("png", "pdf", "svg")
+                        file = joinpath(folder, "test_plotlybase." * ext)
+                        PlotlyKaleido.savefig(p, file)
+                        isfile(file) && filesize(file) > 0 || error("Empty or missing export: " * ext)
+                        println("[EXPORT OK] ", ext, " (", filesize(file), " bytes)")
+                    end
+                end
+                """
+        end
+        return child_test(dirname(Base.active_project()), code)
+    end
     needed = ["IJulia", "Plots", "PlotlyJS"]
     export_files && push!(needed, "PlotlyKaleido")
     if !all(n -> haskey(direct, n), needed)
@@ -292,7 +328,12 @@ function staged_transaction(operation, original, label)
             introduced = intersect(JULIA_DISABLED_LEGACY, setdiff(installed_names(), Set(n for (n,v) in values(before))))
             isempty(introduced) || error("Disabled legacy dependency introduced: " * join(sort!(collect(introduced)), ", "))
             check_downgrades(before, direct_before)
-            protect_versions()
+            if label in ("install-" .* collect(JULIA_NATIVE_STRICT))
+                after = dependency_versions()
+                all(u -> get(after,u,nothing)==before[u], keys(before)) || error("Native package changed existing dependencies")
+            else
+                protect_versions()
+            end
             if !recovery_mode() || label == "plot-repair"
                 child_test(stage, "using Pkg; Pkg.precompile(; strict=true)") || error("Staged strict precompile failed")
                 verify_plotting() || error("Staged plotting test failed")

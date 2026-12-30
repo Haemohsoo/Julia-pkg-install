@@ -40,7 +40,7 @@ function main()
             preflight = joinpath(@__DIR__,"julia_pkg_dependency_preflight.jl")
             Pkg.activate(GLOBAL)
             direct = Pkg.project().dependencies
-            critical = filter(n->haskey(direct,n),["JET","Debugger","OrdinaryDiffEq","Arpack","LinearSolve","ModelingToolkit","ForwardDiff","JSON","CSV","PlotlyBase","QuantumToolbox","IJulia","Plots","PyCall","PythonCall","RCall"])
+            critical = filter(n->haskey(direct,n),["JET","Debugger","OrdinaryDiffEq","Arpack","LinearSolve","ModelingToolkit","ForwardDiff","JSON","CSV","PlotlyBase","QuantumToolbox","IJulia","Plots","PyCall","PythonCall","RCall","CxxWrap","Clang","CEnum"])
             excluded = String[]
             stage = ""; plan = Dict(); accepted = String[]; names = String[]
             round = 0

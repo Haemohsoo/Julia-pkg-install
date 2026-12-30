@@ -3,6 +3,7 @@ using Pkg
 using TOML
 using SHA
 const STEPS = ["01-essential", "10-dataformat", "20-languages", "30-plotting", "40-numerical", "50-etc"]
+const NATIVE_STRICT = Set(["CxxWrap", "Clang", "CEnum"])
 const DISABLED_LEGACY = Set(["PyCall", "PyPlot", "ExcelReaders", "ExcelFiles"])
 const MINIMUM = Dict("Unitful"=>v"1.29.0", "Latexify"=>v"0.16.17", "Plots"=>v"1.41.9", "Blink"=>v"0.12.9", "WebSockets"=>v"1.6.0")
 files(dir) = sort(filter(f -> occursin(r"^(Julia)?(Project|Manifest)(-v[0-9.]+)?\.toml$", f), readdir(dir)))
@@ -67,7 +68,7 @@ function main()
                 isempty(group) && return :pass
                 Pkg.activate(base)
                 before = versions(); olddirect = copy(Pkg.project().dependencies)
-                for strategy in (Pkg.PRESERVE_ALL, Pkg.PRESERVE_DIRECT)
+                for strategy in (any(n->n in NATIVE_STRICT,group) ? (Pkg.PRESERVE_ALL,) : (Pkg.PRESERVE_ALL, Pkg.PRESERVE_DIRECT))
                     result = mktempdir() do stage
                         try
                             for f in files(base); cp(joinpath(base,f),joinpath(stage,f)); end
@@ -80,6 +81,9 @@ function main()
                             after = versions(); current = Pkg.project().dependencies
                             introduced = intersect(DISABLED_LEGACY, setdiff(Set(p.name for p in values(Pkg.dependencies())), Set(n for (n,v) in values(before))))
                             isempty(introduced) || error("POLICY: disabled legacy dependency introduced: " * join(sort!(collect(introduced)), ", "))
+                            if any(n->n in NATIVE_STRICT,group)
+                                all(u->get(after,u,nothing)==before[u],keys(before)) || error("POLICY: native target changed existing dependencies")
+                            end
                             for (n,u) in olddirect
                                 get(current,n,nothing)==u || error("POLICY: direct dependency removed: $n")
                                 if haskey(before,u)
@@ -128,7 +132,7 @@ function main()
                 end
             end
             # Attempt high priority first, then ordinary targets, then optional targets.
-            for group in (filter(n->n in ("JET","OrdinaryDiffEq"),missing), filter(n->!(n in ("JET","OrdinaryDiffEq","Weave","Arpack")),missing), filter(n->n in ("Weave","Arpack"),missing))
+            for group in (filter(n->n in ("JET","OrdinaryDiffEq"),missing), filter(n->!(n in ("JET","OrdinaryDiffEq","Weave","Arpack")) && !(n in NATIVE_STRICT),missing), filter(n->n in ("Weave","Arpack"),missing), filter(n->n in NATIVE_STRICT,missing))
                 resolve_group(group)
             end
             # Retry conflicts once against the final cumulative candidate.

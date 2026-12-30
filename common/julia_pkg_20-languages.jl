@@ -59,6 +59,13 @@ end
 # JavaCall: Calls Java classes and methods through the JVM.
 install_compatible("JavaCall")
 
+# Native C/C++ interoperability (conditional, preserve existing versions).
+install_compatible("CxxWrap")
+install_compatible("Clang")
+install_compatible("CEnum")
+# CBinding: retained as opt-in; Windows layout tests failed in 1.2.0.
+# install_compatible("CBinding")
+
 # Installation summary
 julia_install_report(; python_bridges=true)
 
