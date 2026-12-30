@@ -149,6 +149,21 @@ install_compatible("Yao")
 # https://github.com/JuliaGPU/KernelAbstractions.jl
 # KernelAbstractions: Portable computational kernels across CPU and GPU backends.
 install_compatible("KernelAbstractions")
+
+# Parallel computing: preserve existing dependency versions; no version pins.
+install_compatible("Polyester")
+install_compatible("OhMyThreads")
+install_compatible("ThreadsX")
+install_compatible("FLoops")
+install_compatible("Folds")
+install_compatible("FoldsThreads")
+install_compatible("Transducers")
+install_compatible("ThreadPools")
+install_compatible("LoopVectorization")
+install_compatible("Hwloc")
+install_compatible("MPI")
+install_compatible("MPIPreferences")
+
 # Load packages in your project when needed (avoids namespace conflicts): using KernelAbstractions
 
 
@@ -349,6 +364,9 @@ install_compatible("DoubleFloats")
 install_compatible("Measurements")
 
 
+
+# Dagger is optional and attempted after KernelAbstractions and other numerical packages.
+install_compatible("Dagger")
 
 end # regular numerical packages
 

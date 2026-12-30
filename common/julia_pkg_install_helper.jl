@@ -9,7 +9,7 @@ const JULIA_INSTALL_SKIPPED = String[]
 const JULIA_INSTALL_READY = String[]
 const JULIA_INSTALL_VERIFIED = String[]
 const JULIA_INSTALL_WARNINGS = String[]
-const JULIA_NATIVE_STRICT = Set(["CxxWrap", "Clang", "CEnum"])
+const JULIA_NATIVE_STRICT = Set(["CxxWrap", "Clang", "CEnum", "Polyester", "OhMyThreads", "ThreadsX", "FLoops", "Folds", "FoldsThreads", "Transducers", "ThreadPools", "LoopVectorization", "Hwloc", "MPI", "MPIPreferences", "Dagger"])
 const JULIA_DISABLED_LEGACY = Set(["PyCall", "PyPlot", "ExcelReaders", "ExcelFiles"])
 
 verify_only() = "--verify-only" in ARGS
@@ -66,6 +66,11 @@ function install_compatible(name::AbstractString; min_julia=v"1.6.0", max_julia=
         push!(JULIA_INSTALL_SKIPPED, pkg * " (not registered)")
         return false
     end
+    if pkg == "Dagger" && !haskey(Pkg.project().dependencies, "KernelAbstractions") && !haskey(Pkg.project().dependencies, pkg)
+        println("[CONDITIONAL SKIP] Dagger: KernelAbstractions must be installed first")
+        push!(JULIA_INSTALL_SKIPPED, pkg)
+        return false
+    end
     pkg in JULIA_INSTALL_ATTEMPTED && return pkg in JULIA_INSTALL_READY
     push!(JULIA_INSTALL_ATTEMPTED, pkg)
     if pkg in split(get(ENV, "JULIA_INSTALL_CONDITIONAL_SKIP", ""), ',') && !haskey(Pkg.project().dependencies, pkg)
@@ -100,7 +105,7 @@ function install_compatible(name::AbstractString; min_julia=v"1.6.0", max_julia=
             verify_package(pkg) || error("Package import failed: $pkg")
         end
     end
-    if !ok && !(pkg in ("JET", "OrdinaryDiffEq")) && get(ENV, "JULIA_INSTALL_LAST_RESOLVER_CONFLICT", "0") == "1"
+    if !ok && !(pkg in ("JET", "OrdinaryDiffEq", "KernelAbstractions")) && get(ENV, "JULIA_INSTALL_LAST_RESOLVER_CONFLICT", "0") == "1"
         println("[CONDITIONAL SKIP] ", pkg, ": resolver conflict; existing registration retained if present")
         push!(JULIA_INSTALL_SKIPPED, pkg)
         return false

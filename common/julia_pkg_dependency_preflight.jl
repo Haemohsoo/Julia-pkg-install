@@ -3,7 +3,7 @@ using Pkg
 using TOML
 using SHA
 const STEPS = ["01-essential", "10-dataformat", "20-languages", "30-plotting", "40-numerical", "50-etc"]
-const NATIVE_STRICT = Set(["CxxWrap", "Clang", "CEnum"])
+const NATIVE_STRICT = Set(["CxxWrap", "Clang", "CEnum", "Polyester", "OhMyThreads", "ThreadsX", "FLoops", "Folds", "FoldsThreads", "Transducers", "ThreadPools", "LoopVectorization", "Hwloc", "MPI", "MPIPreferences", "Dagger"])
 const DISABLED_LEGACY = Set(["PyCall", "PyPlot", "ExcelReaders", "ExcelFiles"])
 const MINIMUM = Dict("Unitful"=>v"1.29.0", "Latexify"=>v"0.16.17", "Plots"=>v"1.41.9", "Blink"=>v"0.12.9", "WebSockets"=>v"1.6.0")
 files(dir) = sort(filter(f -> occursin(r"^(Julia)?(Project|Manifest)(-v[0-9.]+)?\.toml$", f), readdir(dir)))
@@ -44,9 +44,9 @@ function main()
     direct = copy(Pkg.project().dependencies)
     missing = setdiff(requested, collect(keys(direct)))
     runtime_excluded = filter(!isempty, split(get(ENV,"JULIA_TRANSACTION_RUNTIME_EXCLUDE",""), ','))
-    all(n->n in missing && !(n in ("JET","OrdinaryDiffEq")), runtime_excluded) || error("Invalid runtime exclusion")
+    all(n->n in missing && !(n in ("JET","OrdinaryDiffEq","KernelAbstractions")), runtime_excluded) || error("Invalid runtime exclusion")
     # Lower priority packages are attempted last, not removed from declarations.
-    sort!(missing; by=n -> n in ("JET", "OrdinaryDiffEq") ? 0 : n in ("Weave", "Arpack") ? 2 : 1, alg=Base.Sort.MergeSort)
+    sort!(missing; by=n -> n in ("JET", "OrdinaryDiffEq", "KernelAbstractions") ? 0 : n in ("Weave", "Arpack", "Dagger") ? 2 : 1, alg=Base.Sort.MergeSort)
     println("[REQUESTED] ", length(requested), ": ", join(requested, ", "))
     println("[MISSING] ", length(missing), ": ", join(missing, ", "))
     println("[NOTICE] Shared depot downloads/builds possible; no global TOML commit.")
@@ -68,6 +68,7 @@ function main()
                 isempty(group) && return :pass
                 Pkg.activate(base)
                 before = versions(); olddirect = copy(Pkg.project().dependencies)
+                "Dagger" in group && !haskey(olddirect,"KernelAbstractions") && return :conflict
                 for strategy in (any(n->n in NATIVE_STRICT,group) ? (Pkg.PRESERVE_ALL,) : (Pkg.PRESERVE_ALL, Pkg.PRESERVE_DIRECT))
                     result = mktempdir() do stage
                         try
@@ -132,7 +133,7 @@ function main()
                 end
             end
             # Attempt high priority first, then ordinary targets, then optional targets.
-            for group in (filter(n->n in ("JET","OrdinaryDiffEq"),missing), filter(n->!(n in ("JET","OrdinaryDiffEq","Weave","Arpack")) && !(n in NATIVE_STRICT),missing), filter(n->n in ("Weave","Arpack"),missing), filter(n->n in NATIVE_STRICT,missing))
+            for group in (filter(n->n in ("JET","OrdinaryDiffEq","KernelAbstractions"),missing), filter(n->!(n in ("JET","OrdinaryDiffEq","KernelAbstractions","Weave","Arpack","Dagger")) && !(n in NATIVE_STRICT),missing), filter(n->n in ("Weave","Arpack"),missing), filter(n->n in NATIVE_STRICT && n!="Dagger",missing), filter(==("Dagger"),missing))
                 resolve_group(group)
             end
             # Retry conflicts once against the final cumulative candidate.
@@ -145,7 +146,7 @@ function main()
             println("[UNRESOLVED] ",join(unresolved,", "))
             println("[SUMMARY] accepted=",length(accepted)," skipped=",length(skipped)," unresolved=",length(unresolved))
             exportdir = get(ENV,"JULIA_TRANSACTION_EXPORT", "")
-            if !isempty(exportdir) && isempty(unresolved) && !any(n->n in skipped,("JET","OrdinaryDiffEq"))
+            if !isempty(exportdir) && isempty(unresolved) && !any(n->n in skipped,("JET","OrdinaryDiffEq","KernelAbstractions"))
                 snapshot(original)==initial || error("Global TOML changed before export")
                 mkdir(exportdir)
                 for f in readdir(base); isfile(joinpath(base,f)) && cp(joinpath(base,f),joinpath(exportdir,f)); end
@@ -155,7 +156,7 @@ function main()
             end
         end
         isempty(unresolved) || return 1
-        any(n->n in skipped,("JET","OrdinaryDiffEq")) && return 1
+        any(n->n in skipped,("JET","OrdinaryDiffEq","KernelAbstractions")) && return 1
         snapshot(original)==initial || error("Global TOML changed")
         isempty(plan) || write(plan,join(skipped,"\n"))
         println("[PLAN PASS] Cumulative compatibility; runtime tests pending")

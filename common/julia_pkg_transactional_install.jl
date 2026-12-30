@@ -40,7 +40,7 @@ function main()
             preflight = joinpath(@__DIR__,"julia_pkg_dependency_preflight.jl")
             Pkg.activate(GLOBAL)
             direct = Pkg.project().dependencies
-            critical = filter(n->haskey(direct,n),["JET","Debugger","OrdinaryDiffEq","Arpack","LinearSolve","ModelingToolkit","ForwardDiff","JSON","CSV","PlotlyBase","QuantumToolbox","IJulia","Plots","PyCall","PythonCall","RCall","CxxWrap","Clang","CEnum"])
+            critical = filter(n->haskey(direct,n),["JET","Debugger","OrdinaryDiffEq","Arpack","LinearSolve","ModelingToolkit","ForwardDiff","JSON","CSV","PlotlyBase","QuantumToolbox","IJulia","Plots","PyCall","PythonCall","RCall","CxxWrap","Clang","CEnum","KernelAbstractions","Polyester", "OhMyThreads", "ThreadsX", "FLoops", "Folds", "FoldsThreads", "Transducers", "ThreadPools", "LoopVectorization", "Hwloc", "MPI", "MPIPreferences", "Dagger"])
             excluded = String[]
             stage = ""; plan = Dict(); accepted = String[]; names = String[]
             round = 0
@@ -67,7 +67,7 @@ function main()
                         verify(stage,[n])
                     catch err
                         err isa ProcessFailedException || rethrow()
-                        n in ("JET","OrdinaryDiffEq") && rethrow()
+                        n in ("JET","OrdinaryDiffEq","KernelAbstractions") && rethrow()
                         println("[RUNTIME FAILED] ",n,": ",sprint(showerror,err))
                         push!(failed,n)
                     end
