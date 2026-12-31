@@ -2,11 +2,12 @@
 using Pkg
 using TOML
 using SHA
+include(joinpath(@__DIR__, "julia_pkg_environment_init.jl"))
 const STEPS = ["01-essential", "10-dataformat", "20-languages", "30-plotting", "40-numerical", "50-etc"]
 const NATIVE_STRICT = Set(["CxxWrap", "Clang", "CEnum", "Polyester", "OhMyThreads", "ThreadsX", "FLoops", "Folds", "FoldsThreads", "Transducers", "ThreadPools", "LoopVectorization", "Hwloc", "MPI", "MPIPreferences", "Dagger"])
 const DISABLED_LEGACY = Set(["PyCall", "PyPlot", "ExcelReaders", "ExcelFiles"])
 const MINIMUM = Dict("Unitful"=>v"1.29.0", "Latexify"=>v"0.16.17", "Plots"=>v"1.41.9", "Blink"=>v"0.12.9", "WebSockets"=>v"1.6.0")
-files(dir) = sort(filter(f -> occursin(r"^(Julia)?(Project|Manifest)(-v[0-9.]+)?\.toml$", f), readdir(dir)))
+files(dir) = sort(filter(f -> occursin(r"^(Julia)?(Project|Manifest)(-v[0-9.]+)?\.toml$", f), (isdir(dir) ? readdir(dir) : String[])))
 snapshot(dir) = Dict(f=>bytes2hex(sha256(read(joinpath(dir,f)))) for f in files(dir))
 versions() = Dict(u=>(p.name,p.version) for (u,p) in Pkg.dependencies() if p.version !== nothing)
 function requirements()
@@ -33,9 +34,8 @@ function main()
     ENV["JULIA_PKG_PRECOMPILE_AUTO"] = "0"
     ENV["IJULIA_NODEFAULTKERNEL"] = "1"
     empty!(LOAD_PATH); append!(LOAD_PATH, ["@", "@stdlib"])
-    original = joinpath(first(DEPOT_PATH), "environments", "v$(VERSION.major).$(VERSION.minor)")
+    original = initialize_global_environment()
     initial = snapshot(original)
-    isempty(initial) && error("No global project files found")
     for f in keys(initial)
         occursin(r"(?m)^\s*path\s*=|^\s*\[(workspace|sources)(\.|\])", read(joinpath(original,f),String)) && error("Path/workspace/source dependency requires manual review: $f")
     end

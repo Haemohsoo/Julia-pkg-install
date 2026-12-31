@@ -13,3 +13,6 @@ Run windows/julia_pkg_pyplot_repair-ps1.bat without arguments to inspect the exi
 
 ## PythonCall-only policy (2026-12-30)
 PyCall, PyPlot, ExcelReaders and ExcelFiles declarations are retained as comments. XLSX is requested only if missing. Preflight and staged category installs reject newly introduced legacy dependencies, including indirect dependencies. Existing registrations are not automatically removed. The explicit legacy repair utility is retained for historical/manual use only. PythonPlot PNG/SVG/PDF and XLSX round-trip passed on the user machine; installer runtime validation remains pending.
+
+## Fresh environment initialization (2026-12-31)
+The shared initializer creates the version-specific global environment directory, activates it, checks existing TOML syntax and installs General only if absent. Empty projects are valid: no placeholder global Project.toml or Manifest.toml is written. Preflight and transaction dry runs may create directories and download registry/package data, but preserve the original global project/manifest file set (including an empty set). Manifest without project or multiple project files requires manual review. Existing package declarations and conflict priorities are unchanged. Close other Julia package managers before running. Windows runtime testing is pending.

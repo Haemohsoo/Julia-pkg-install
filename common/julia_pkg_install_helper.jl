@@ -16,12 +16,13 @@ verify_only() = "--verify-only" in ARGS
 retry_only() = "--retry-failed" in ARGS
 recovery_mode() = get(ENV, "JULIA_INSTALL_RECOVERY", "0") == "1"
 
+include(joinpath(@__DIR__, "julia_pkg_environment_init.jl"))
+
 function prepare_global_project()
     # Use the depot and load path configured before Julia starts.
     # Direct invocations use Julia's native platform defaults.
     isempty(DEPOT_PATH) && error("No Julia depot configured")
-    project = joinpath(first(DEPOT_PATH), "environments", "v$(VERSION.major).$(VERSION.minor)")
-    Pkg.activate(project)
+    project = initialize_global_environment(; registry=!verify_only())
     ENV["JULIA_PROJECT"] = project
     ENV["IJULIA_NODEFAULTKERNEL"] = "1"
     println("[MODE] ", recovery_mode() ? "RECOVERY (no requested upgrades)" : "INSTALL / UPDATE")

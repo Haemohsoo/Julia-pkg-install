@@ -1,7 +1,8 @@
 using Pkg, TOML, SHA, Dates
+include(joinpath(@__DIR__, "julia_pkg_environment_init.jl"))
 const GLOBAL = joinpath(first(DEPOT_PATH), "environments", "v$(VERSION.major).$(VERSION.minor)")
 const PREFS = ("LocalPreferences.toml", "JuliaLocalPreferences.toml")
-files(dir) = sort(filter(f -> occursin(r"^(Julia)?(Project|Manifest)(-v[0-9.]+)?\.toml$", f), readdir(dir)))
+files(dir) = sort(filter(f -> occursin(r"^(Julia)?(Project|Manifest)(-v[0-9.]+)?\.toml$", f), (isdir(dir) ? readdir(dir) : String[])))
 snapshot(dir) = Dict(f=>bytes2hex(sha256(read(joinpath(dir,f)))) for f in files(dir))
 prefs(dir) = Dict(f=>bytes2hex(sha256(read(joinpath(dir,f)))) for f in PREFS if isfile(joinpath(dir,f)))
 function child(project, script, args...)
@@ -32,10 +33,11 @@ function main()
     all(a->a in ("--apply","--no-downgrade"),ARGS) || error("Supported arguments: --apply, --no-downgrade")
     apply = "--apply" in ARGS
     lock = GLOBAL * ".transaction-lock"
+    mkpath(dirname(GLOBAL))
     mkdir(lock) # fail closed if another transaction or interrupted run left a lock
     try
+        initialize_global_environment()
         initial = snapshot(GLOBAL); initialprefs = prefs(GLOBAL)
-        isempty(initial) && error("Global environment not found")
         mktempdir() do work
             preflight = joinpath(@__DIR__,"julia_pkg_dependency_preflight.jl")
             Pkg.activate(GLOBAL)
