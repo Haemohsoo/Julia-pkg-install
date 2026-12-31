@@ -10,10 +10,10 @@ println("Installing language interoperability packages for Julia ", VERSION)
 # Python interoperability
 # Conda is used by PyCall/PyPlot for Python environment management.
 # Conda: Manages Conda environments and packages from Julia.
-install_compatible("Conda")
+# install_compatible("Conda") # Legacy standalone environment manager; opt-in only.
 
 # CondaPkg: Python environment management for PythonCall.
-install_compatible("CondaPkg")
+# install_compatible("CondaPkg") # PythonCall resolves this dependency automatically.
 
 # PythonCall: call Python modules and functions from Julia.
 # PythonCall: Interoperability with Python objects and modules.
