@@ -1,0 +1,6 @@
+# Selective artifact restoration and source verification
+Close Julia and Jupyter kernels. Run the existing batch launcher with -RestoreArtifacts, then -Artifacts. The two exact hashes are restored using the checksum-bearing downloads in the installed, previously verified JLL metadata. Existing invalid directories are never overwritten. Downloads are sequential; Pkg handles archive SHA256 and extraction; final tree verification ignores overrides. No package import or environment resolution is requested. If a download fails, stop and inspect the output.
+
+-VerifyPackageSources is read-only for the active cache and downloads pristine references for mismatches. It accepts only reviewed generated path patterns for five specific package versions, with original files unchanged. WebIO additions require manual review because exact paths were not available. Empty or zero-filled additions, modified/missing originals and metadata-only mismatches require review. This is not a security audit of generated content. Exit 2 means review required, 3 errors, 4 unknown references. Existing -ComparePackageTrees and -PackageTrees behavior remains unchanged. Reports are outside the depot.
+
+Runtime testing on Windows Julia 1.13.6 is required, especially the internal download_artifact API. Do not run transactional installation until verification is complete.

@@ -1,0 +1,3 @@
+# Artifact recovery
+
+Close Julia and Jupyter kernels. In windows, run `julia_depot_repair-ps1.bat -Artifacts` (read-only, exit 2 for mismatch), then `julia_depot_repair-ps1.bat -Artifacts -Repair` and confirm QUARANTINE. Existing verified SHA256 backup procedure is reused; reparse points block repair. Keep backups. Run dependency preflight to fetch required missing artifacts, then scan again. Missing lazy artifacts may only download on use. Preflight and transactional launchers now check existing artifact hashes before execution. Scan does not prove all required artifacts exist, or validate package source trees or compiled caches. No package policy changes. Windows runtime testing required.

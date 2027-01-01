@@ -58,6 +58,36 @@ try {
     # Use existing NORMAL WinPython; never create a managed Conda environment.
     . (Join-Path $PSScriptRoot 'julia_external_python.ps1')
     $env:JULIA_DEPOT_PATH = Join-Path $JULIA_INSTALL_PATH '.Julia'
+    # Default to conservative process-local limits; FULL is explicit opt-out.
+    $mode = $env:JULIA_INSTALL_MODE
+    if (-not $mode) { $mode = 'SAFE' }
+    if ($mode -notin @('SAFE','FULL')) { throw 'JULIA_INSTALL_MODE must be SAFE or FULL.' }
+    $threadArgs = @()
+    if ($mode -eq 'SAFE') {
+        $env:JULIA_NUM_THREADS = '2,0'
+        $env:JULIA_NUM_GC_THREADS = '1,0'
+        $env:JULIA_NUM_PRECOMPILE_TASKS = '1'
+        $env:JULIA_PKG_CONCURRENT_DOWNLOADS = '2'
+        $env:OPENBLAS_NUM_THREADS = '1'
+        $env:OMP_NUM_THREADS = '1'
+        $env:MKL_NUM_THREADS = '1'
+        $env:JULIA_INSTALL_GROUP_SIZE = '5'
+        $threadArgs = @('--threads=2,0','--gcthreads=1,0')
+    }
+    Write-Log "[INSTALL MODE] $mode"
+    Write-Log "[LIMITS] Julia=$env:JULIA_NUM_THREADS GC=$env:JULIA_NUM_GC_THREADS Precompile=$env:JULIA_NUM_PRECOMPILE_TASKS Downloads=$env:JULIA_PKG_CONCURRENT_DOWNLOADS BLAS=$env:OPENBLAS_NUM_THREADS"
+    function Write-ResourceSnapshot {
+        try {
+            $os = Get-CimInstance Win32_OperatingSystem -ErrorAction Stop
+            Write-Log ("[MEMORY] Free={0:N2} GiB Total={1:N2} GiB" -f ($os.FreePhysicalMemory / 1MB), ($os.TotalVisibleMemorySize / 1MB))
+            foreach ($path in @($env:JULIA_DEPOT_PATH,$env:TEMP,$logDir)) {
+                $drive = [IO.DriveInfo]::new([IO.Path]::GetPathRoot($path))
+                Write-Log ("[DISK] {0} Free={1:N2} GiB" -f $drive.Name, ($drive.AvailableFreeSpace / 1GB))
+                if ($drive.AvailableFreeSpace -lt 5GB) { Write-Log '[WARNING] Less than 5 GiB free; installation may fail.' }
+            }
+        } catch { Write-Log "[RESOURCE WARNING] $_" }
+    }
+    Write-ResourceSnapshot
     Initialize-JuliaExternalPython -Root $WINPYTHON_INSTALL_PATH -Depot $env:JULIA_DEPOT_PATH
     Write-Log "[PYTHONCALL EXE] $env:JULIA_PYTHONCALL_EXE"
     Write-Log "[CONDAPKG BACKEND] $env:JULIA_CONDAPKG_BACKEND"
@@ -81,14 +111,28 @@ try {
     $ErrorActionPreference = 'Stop'
     if ($versionRC -ne 0) { throw "Julia version check failed: $versionRC" }
     $ErrorActionPreference = 'Continue'
+    if ([IO.Path]::GetFileName($scriptPath) -in @('julia_pkg_dependency_preflight.jl','julia_pkg_transactional_install.jl')) {
+        $integrity = Join-Path (Split-Path -Parent $scriptPath) 'julia_depot_integrity_check.jl'
+        Write-Log '[INTEGRITY] Checking cached TOML files before dependency resolution.'
+        & $exe @threadArgs --startup-file=no --history-file=no --project=@stdlib --color=no $integrity 2>&1 | ForEach-Object { Write-Log ($_.ToString()) }
+        $integrityRC = $LASTEXITCODE
+        if ($integrityRC -ne 0) { throw "Depot integrity scan failed ($integrityRC). Run julia_depot_repair-ps1.bat; review non-null-byte syntax errors manually." }
+    }
+    if ([IO.Path]::GetFileName($scriptPath) -in @('julia_pkg_dependency_preflight.jl','julia_pkg_transactional_install.jl')) {
+        $artifactScan = Join-Path (Split-Path -Parent $scriptPath) 'julia_artifact_integrity_check.jl'
+        Write-Log '[INTEGRITY] Checking artifact tree hashes.'
+        & $exe @threadArgs --startup-file=no --history-file=no --project=@stdlib --color=no $artifactScan 2>&1 | ForEach-Object { Write-Log ($_.ToString()) }
+        if ($LASTEXITCODE -ne 0) { throw 'Artifact scan failed. Run julia_depot_repair-ps1.bat -Artifacts; review before repair.' }
+    }
     Write-Log "[EXECUTE] Starting Julia script: $scriptPath"
     $startupProject = '@v#.#'
     if ([IO.Path]::GetFileName($scriptPath) -eq 'julia_pkg_check.jl') {
         $startupProject = '@stdlib'
         $env:JULIA_LOAD_PATH = '@stdlib'
     }
-    & $exe --startup-file=no --history-file=no --project=$startupProject --color=no $scriptPath @args 2>&1 | ForEach-Object { Write-Log ($_.ToString()) }
+    & $exe @threadArgs --startup-file=no --history-file=no --project=$startupProject --color=no $scriptPath @args 2>&1 | ForEach-Object { Write-Log ($_.ToString()) }
     $rc = $LASTEXITCODE
+    Write-ResourceSnapshot
     $ErrorActionPreference = 'Stop'
 } catch {
     $rc = 1

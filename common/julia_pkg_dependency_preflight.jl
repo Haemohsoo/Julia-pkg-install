@@ -3,6 +3,7 @@ using Pkg
 using TOML
 using SHA
 include(joinpath(@__DIR__, "julia_pkg_environment_init.jl"))
+include(joinpath(@__DIR__, "julia_install_integrity.jl"))
 const STEPS = ["01-essential", "10-dataformat", "20-languages", "30-plotting", "40-numerical", "50-etc"]
 const NATIVE_STRICT = Set(["CxxWrap", "Clang", "CEnum", "Polyester", "OhMyThreads", "ThreadsX", "FLoops", "Folds", "FoldsThreads", "Transducers", "ThreadPools", "LoopVectorization", "Hwloc", "MPI", "MPIPreferences", "Dagger"])
 const DISABLED_LEGACY = Set(["PyCall", "PyPlot", "ExcelReaders", "ExcelFiles"])
@@ -79,6 +80,7 @@ function main()
                             Pkg.activate(stage)
                             println("[TRY] ", strategy, ": ", join(group, ", "))
                             Pkg.add([Pkg.PackageSpec(name=n) for n in group]; preserve=strategy)
+                            InstallIntegrity.gate()
                             after = versions(); current = Pkg.project().dependencies
                             introduced = intersect(DISABLED_LEGACY, setdiff(Set(p.name for p in values(Pkg.dependencies())), Set(n for (n,v) in values(before))))
                             isempty(introduced) || error("POLICY: disabled legacy dependency introduced: " * join(sort!(collect(introduced)), ", "))
@@ -106,7 +108,7 @@ function main()
                             for f in files(stage); cp(joinpath(stage,f),joinpath(base,f);force=true); end
                             :pass
                         catch err
-                            err isa InterruptException && rethrow()
+                            (err isa InterruptException || err isa InstallIntegrity.IntegrityFailure) && rethrow()
                             msg=sprint(showerror,err); println("[TRIAL FAILED] ",msg)
                             occursin("Unsatisfiable requirements",msg) || occursin("POLICY:",msg) ? :conflict : :error
                         finally
@@ -134,7 +136,14 @@ function main()
             end
             # Attempt high priority first, then ordinary targets, then optional targets.
             for group in (filter(n->n in ("JET","OrdinaryDiffEq","KernelAbstractions"),missing), filter(n->!(n in ("JET","OrdinaryDiffEq","KernelAbstractions","Weave","Arpack","Dagger")) && !(n in NATIVE_STRICT),missing), filter(n->n in ("Weave","Arpack"),missing), filter(n->n in NATIVE_STRICT && n!="Dagger",missing), filter(==("Dagger"),missing))
-                resolve_group(group)
+                limit = parse(Int, get(ENV, "JULIA_INSTALL_GROUP_SIZE", "0"))
+                if limit > 0
+                    for i in 1:limit:length(group)
+                        resolve_group(group[i:min(i+limit-1,length(group))])
+                    end
+                else
+                    resolve_group(group)
+                end
             end
             # Retry conflicts once against the final cumulative candidate.
             retry=copy(skipped); empty!(skipped)
@@ -145,6 +154,7 @@ function main()
             println("[CONDITIONAL SKIP] ",join(skipped,", "))
             println("[UNRESOLVED] ",join(unresolved,", "))
             println("[SUMMARY] accepted=",length(accepted)," skipped=",length(skipped)," unresolved=",length(unresolved))
+            InstallIntegrity.full_cache()
             exportdir = get(ENV,"JULIA_TRANSACTION_EXPORT", "")
             if !isempty(exportdir) && isempty(unresolved) && !any(n->n in skipped,("JET","OrdinaryDiffEq","KernelAbstractions"))
                 snapshot(original)==initial || error("Global TOML changed before export")

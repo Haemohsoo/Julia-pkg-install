@@ -20,6 +20,12 @@ function Initialize-JuliaExternalPython {
     $env:JULIA_CONDAPKG_BACKEND='Null'
     $env:JULIA_PYTHONCALL_EXE=$selected.Python
     $env:JULIA_INSTALL_WINPYTHON_EXE=$selected.Python
-    & $selected.Python -c 'import sys,struct,numpy,matplotlib; assert struct.calcsize("P")==8; print(sys.executable, sys.version, numpy.__version__, matplotlib.__version__)'
-    if ($LASTEXITCODE -ne 0) { throw 'WinPython validation failed. Install missing dependencies in the selected WinPython; no Conda fallback.' }
+    $previousPreference = $ErrorActionPreference
+    try {
+        $ErrorActionPreference = 'Continue'
+        & $selected.Python -c 'import sys,struct,numpy,matplotlib; assert struct.calcsize(chr(80))==8; print(sys.executable, sys.version, numpy.__version__, matplotlib.__version__)'
+        $pythonRC = $LASTEXITCODE
+    } finally { $ErrorActionPreference = $previousPreference }
+    Write-Host "[PYTHON VALIDATION EXIT] $pythonRC"
+    if ($pythonRC -ne 0) { throw 'WinPython validation failed. Install missing dependencies in the selected WinPython; no Conda fallback.' }
 }

@@ -9,3 +9,12 @@ The numerical category includes Polyester, OhMyThreads, ThreadsX, FLoops, Folds,
 
 ## Fresh environment initialization (2026-12-31)
 The shared initializer creates the version-specific global environment directory, activates it, checks existing TOML syntax and installs General only if absent. Empty projects are valid: no placeholder global Project.toml or Manifest.toml is written. Preflight and transaction dry runs may create directories and download registry/package data, but preserve the original global project/manifest file set (including an empty set). Manifest without project or multiple project files requires manual review. Existing package declarations and conflict priorities are unchanged. Close other Julia package managers before running. Windows runtime testing is pending.
+
+## Windows SAFE mode (2027-01-01)
+Windows package launchers default to SAFE: 2 Julia threads, 1 GC thread, 1 precompile task, 2 package downloads, BLAS/OMP/MKL limits of 1, and preflight groups of at most 5. Set JULIA_INSTALL_MODE=FULL in the launching shell to opt out. No persistent kernel or Windows settings are changed. Resource snapshots are logged before Python validation and after Julia exits; these are not continuous monitoring or hard memory limits. Existing transaction backup/recovery behavior is unchanged. See SAFE_INSTALL_README.md.
+
+## Depot integrity recovery (2027-01-01)
+See [DEPOT_RECOVERY_README.md](DEPOT_RECOVERY_README.md). Preflight and transaction now check cached TOML before resolving.
+
+## Clean installation
+See [CLEAN_INSTALL_README.md](CLEAN_INSTALL_README.md) for the new SAFE clean-install launcher and incremental integrity gates.
