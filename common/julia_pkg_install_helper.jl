@@ -1,3 +1,4 @@
+include(joinpath(@__DIR__, "julia_install_timing.jl"))
 # Shared Julia installer: resolve, update, precompile and verify.
 using Pkg
 using Dates
@@ -87,18 +88,18 @@ function install_compatible(name::AbstractString; min_julia=v"1.6.0", max_julia=
     original = dirname(Base.active_project())
     ok = staged_transaction(original, "install-" * pkg) do stage
         if pkg in JULIA_NATIVE_STRICT
-            Pkg.add(Pkg.PackageSpec(name=pkg); preserve=Pkg.PRESERVE_ALL)
+            install_timed(() -> Pkg.add(Pkg.PackageSpec(name=pkg); preserve=Pkg.PRESERVE_ALL), "package-operation-$pkg")
         elseif haskey(Pkg.project().dependencies, pkg)
             println("\n[UPDATE] ", pkg)
-            Pkg.update(pkg)
+            install_timed(() -> Pkg.update(pkg), "package-operation-$pkg")
         else
             println("\n[INSTALL] ", pkg)
             if recovery_mode()
                 # Prefer cached versions, but allow registry versions when needed.
                 Pkg.offline(false)
-                Pkg.add(Pkg.PackageSpec(name=pkg); preserve=Pkg.PRESERVE_DIRECT)
+                install_timed(() -> Pkg.add(Pkg.PackageSpec(name=pkg); preserve=Pkg.PRESERVE_DIRECT), "package-operation-$pkg")
             else
-                Pkg.add(Pkg.PackageSpec(name=pkg); preserve=Pkg.PRESERVE_DIRECT)
+                install_timed(() -> Pkg.add(Pkg.PackageSpec(name=pkg); preserve=Pkg.PRESERVE_DIRECT), "package-operation-$pkg")
             end
         end
         pkg in JULIA_NATIVE_STRICT || protect_versions()

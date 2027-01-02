@@ -15,15 +15,52 @@ $logDir = Join-Path $env:USERPROFILE 'Downloads'
 $timestamp = Get-Date -Format 'yyMMddHHmmssfff'
 $log = Join-Path $logDir (([IO.Path]::GetFileNameWithoutExtension($scriptPath)) + '-log_' + $timestamp + '.txt')
 $rc = 1
+$runDir = Join-Path $logDir ("Julia-install-" + $timestamp + "-" + $PID)
+$summary = Join-Path $runDir 'timing-summary.csv'
+$stack = New-Object System.Collections.ArrayList
+$sequence = 0
+$overall = [Diagnostics.Stopwatch]::StartNew()
 [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)
 $OutputEncoding = [Console]::OutputEncoding
 try {
     New-Item -ItemType Directory -Path $logDir -Force | Out-Null
-    # Append if the same step is started twice within the same minute.
+    New-Item -ItemType Directory -Path $runDir -Force | Out-Null
+    function Save-Timing($step, $status, $seconds) {
+        [pscustomobject]@{ ID=$step.ID; Parent=$step.Parent; Step=$step.Name; Start=$step.Start; End=(Get-Date -Format o); Status=$status; Seconds=[math]::Round($seconds,3); Log=$step.File } |
+            Export-Csv -LiteralPath $summary -Append -NoTypeInformation -Encoding UTF8
+    }
+    function Start-Step([string]$name) {
+        $script:sequence++
+        $safe = $name -replace '[^A-Za-z0-9_.-]', '_'
+        if ($safe.Length -gt 100) { $safe = $safe.Substring(0,100) }
+        $parent = if ($stack.Count) { $stack[$stack.Count-1].ID } else { 0 }
+        $step = [pscustomobject]@{ ID=$script:sequence; Parent=$parent; Name=$name; Start=(Get-Date -Format o); Clock=[Diagnostics.Stopwatch]::StartNew(); File=Join-Path $runDir ('{0:D4}-{1}.txt' -f $script:sequence,$safe) }
+        [void]$stack.Add($step)
+        "[START] $($step.Start) $name" | Out-File -LiteralPath $step.File -Encoding utf8
+        Save-Timing $step 'STARTED' 0
+    }
+    function Stop-Step([string]$status, [double]$seconds = -1) {
+        if (!$stack.Count) { return }
+        $step = $stack[$stack.Count-1]
+        $step.Clock.Stop()
+        if ($seconds -lt 0) { $seconds = $step.Clock.Elapsed.TotalSeconds }
+        $line = "[END] $status $($step.Name) elapsed=$([math]::Round($seconds,3)) seconds"
+        Write-Host $line
+        $line | Out-File -LiteralPath $step.File -Append -Encoding utf8
+        $line | Out-File -LiteralPath $log -Append -Encoding utf8
+        Save-Timing $step $status $seconds
+        $stack.RemoveAt($stack.Count-1)
+    }
     function Write-Log([string]$Message) {
+        if ($Message -match '^\[STEP BEGIN\] (.+)$') { Start-Step $Matches[1] }
         Write-Host $Message
         $Message | Out-File -LiteralPath $log -Append -Encoding utf8
+        foreach ($step in $stack) { $Message | Out-File -LiteralPath $step.File -Append -Encoding utf8 }
+        if ($Message -match '^\[STEP END\] (PASS|FAIL) ([0-9.eE+-]+)$') {
+            Stop-Step $Matches[1] ([double]::Parse($Matches[2],[Globalization.CultureInfo]::InvariantCulture))
+        }
     }
+    Start-Step 'launcher-setup'
     Write-Log "`n========== START $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') =========="
     Write-Log "[RUN] $scriptPath"
     . (Join-Path $PSScriptRoot 'winpython_install_para1.ps1')
@@ -88,6 +125,16 @@ try {
         } catch { Write-Log "[RESOURCE WARNING] $_" }
     }
     Write-ResourceSnapshot
+    Stop-Step PASS
+    # Do not start a package-writing transaction on an almost-full drive.
+    $leaf = [IO.Path]::GetFileName($scriptPath)
+    if (($leaf -in @('Julia pkg install_all.jl','julia_pkg_transactional_install.jl')) -and ('--verify-only' -notin $args)) {
+        foreach ($path in @($env:JULIA_DEPOT_PATH,$env:TEMP)) {
+            $drive = [IO.DriveInfo]::new([IO.Path]::GetPathRoot($path))
+            if ($drive.AvailableFreeSpace -lt 5GB) { throw "Insufficient free space on $($drive.Name): minimum 5 GiB before installation." }
+        }
+    }
+    Start-Step external-python-setup
     Initialize-JuliaExternalPython -Root $WINPYTHON_INSTALL_PATH -Depot $env:JULIA_DEPOT_PATH
     Write-Log "[PYTHONCALL EXE] $env:JULIA_PYTHONCALL_EXE"
     Write-Log "[CONDAPKG BACKEND] $env:JULIA_CONDAPKG_BACKEND"
@@ -106,23 +153,31 @@ try {
     Set-Location -LiteralPath (Split-Path -Parent $scriptPath)
     # Native stderr must not terminate the pipeline in Windows PowerShell.
     $ErrorActionPreference = 'Continue'
+    Stop-Step PASS
+    Start-Step julia-version
     & $exe --version 2>&1 | ForEach-Object { Write-Log ($_.ToString()) }
     $versionRC = $LASTEXITCODE
     $ErrorActionPreference = 'Stop'
+    Stop-Step $(if ($versionRC -eq 0) { 'PASS' } else { 'FAIL' })
     if ($versionRC -ne 0) { throw "Julia version check failed: $versionRC" }
     $ErrorActionPreference = 'Continue'
     if ([IO.Path]::GetFileName($scriptPath) -in @('julia_pkg_dependency_preflight.jl','julia_pkg_transactional_install.jl')) {
         $integrity = Join-Path (Split-Path -Parent $scriptPath) 'julia_depot_integrity_check.jl'
         Write-Log '[INTEGRITY] Checking cached TOML files before dependency resolution.'
+        Start-Step initial-depot-scan
         & $exe @threadArgs --startup-file=no --history-file=no --project=@stdlib --color=no $integrity 2>&1 | ForEach-Object { Write-Log ($_.ToString()) }
         $integrityRC = $LASTEXITCODE
+        Stop-Step $(if ($integrityRC -eq 0) { 'PASS' } else { 'FAIL' })
         if ($integrityRC -ne 0) { throw "Depot integrity scan failed ($integrityRC). Run julia_depot_repair-ps1.bat; review non-null-byte syntax errors manually." }
     }
     if ([IO.Path]::GetFileName($scriptPath) -in @('julia_pkg_dependency_preflight.jl','julia_pkg_transactional_install.jl')) {
         $artifactScan = Join-Path (Split-Path -Parent $scriptPath) 'julia_artifact_integrity_check.jl'
         Write-Log '[INTEGRITY] Checking artifact tree hashes.'
+        Start-Step initial-artifact-scan
         & $exe @threadArgs --startup-file=no --history-file=no --project=@stdlib --color=no $artifactScan 2>&1 | ForEach-Object { Write-Log ($_.ToString()) }
-        if ($LASTEXITCODE -ne 0) { throw 'Artifact scan failed. Run julia_depot_repair-ps1.bat -Artifacts; review before repair.' }
+        $artifactRC = $LASTEXITCODE
+        Stop-Step $(if ($artifactRC -eq 0) { 'PASS' } else { 'FAIL' })
+        if ($artifactRC -ne 0) { throw 'Artifact scan failed. Run julia_depot_repair-ps1.bat -Artifacts; review before repair.' }
     }
     Write-Log "[EXECUTE] Starting Julia script: $scriptPath"
     $startupProject = '@v#.#'
@@ -130,16 +185,27 @@ try {
         $startupProject = '@stdlib'
         $env:JULIA_LOAD_PATH = '@stdlib'
     }
+    Start-Step ([IO.Path]::GetFileNameWithoutExtension($scriptPath))
     & $exe @threadArgs --startup-file=no --history-file=no --project=$startupProject --color=no $scriptPath @args 2>&1 | ForEach-Object { Write-Log ($_.ToString()) }
     $rc = $LASTEXITCODE
+    while ($stack.Count -gt 1) { Stop-Step INCOMPLETE }
+    Stop-Step $(if ($rc -eq 0) { 'PASS' } else { 'FAIL' })
     Write-ResourceSnapshot
     $ErrorActionPreference = 'Stop'
 } catch {
     $rc = 1
     $message = '[ERROR] ' + $_.ToString()
     Write-Host $message
-    try { $message | Out-File -LiteralPath $log -Append -Encoding utf8 } catch { Write-Host $_ }
+    try { Write-Log $message } catch { Write-Host $_ }
 } finally {
+    try {
+        while ($stack.Count) { Stop-Step INCOMPLETE }
+        $overall.Stop()
+        $total = [pscustomobject]@{ ID=0; Parent=0; Name='TOTAL'; Start=(Get-Date).AddSeconds(-$overall.Elapsed.TotalSeconds).ToString('o'); File=$log }
+        Save-Timing $total $(if ($rc -eq 0) { 'PASS' } else { 'FAIL' }) $overall.Elapsed.TotalSeconds
+        Import-Csv -LiteralPath $summary | Where-Object { $_.Status -ne 'STARTED' } | Sort-Object { [double]$_.Seconds } -Descending | Format-Table ID,Parent,Step,Status,Seconds -AutoSize | Out-String -Width 240 | Out-File (Join-Path $runDir 'timing-ranked.txt') -Encoding utf8
+        Write-Host "[STEP LOGS] $runDir"
+    } catch { Write-Host "[TIMING ERROR] $_"; $rc = 1 }
     $message = "[INFO] Julia exit code: $rc`n========== END $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') =========="
     try { Write-Log $message } catch { Write-Host $message; Write-Host $_; $rc = 1 }
     Write-Host "[LOG] $log"

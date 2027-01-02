@@ -1,3 +1,4 @@
+include(joinpath(@__DIR__, "julia_install_timing.jl"))
 # Stage 2: conditional subset planning. Stage 1: plan only. Pkg.add may download/build into the shared depot.
 using Pkg
 using TOML
@@ -35,7 +36,7 @@ function main()
     ENV["JULIA_PKG_PRECOMPILE_AUTO"] = "0"
     ENV["IJULIA_NODEFAULTKERNEL"] = "1"
     empty!(LOAD_PATH); append!(LOAD_PATH, ["@", "@stdlib"])
-    original = initialize_global_environment()
+    original = install_timed(() -> initialize_global_environment(), "initialize-environment")
     initial = snapshot(original)
     for f in keys(initial)
         occursin(r"(?m)^\s*path\s*=|^\s*\[(workspace|sources)(\.|\])", read(joinpath(original,f),String)) && error("Path/workspace/source dependency requires manual review: $f")
@@ -79,8 +80,8 @@ function main()
                             end
                             Pkg.activate(stage)
                             println("[TRY] ", strategy, ": ", join(group, ", "))
-                            Pkg.add([Pkg.PackageSpec(name=n) for n in group]; preserve=strategy)
-                            InstallIntegrity.gate()
+                            install_timed(() -> Pkg.add([Pkg.PackageSpec(name=n) for n in group]; preserve=strategy), "pkg-add-$(strategy)-$(join(group, "-"))")
+                            install_timed(() -> InstallIntegrity.gate(), "trial-integrity-$(join(group, "-"))")
                             after = versions(); current = Pkg.project().dependencies
                             introduced = intersect(DISABLED_LEGACY, setdiff(Set(p.name for p in values(Pkg.dependencies())), Set(n for (n,v) in values(before))))
                             isempty(introduced) || error("POLICY: disabled legacy dependency introduced: " * join(sort!(collect(introduced)), ", "))
@@ -154,7 +155,7 @@ function main()
             println("[CONDITIONAL SKIP] ",join(skipped,", "))
             println("[UNRESOLVED] ",join(unresolved,", "))
             println("[SUMMARY] accepted=",length(accepted)," skipped=",length(skipped)," unresolved=",length(unresolved))
-            InstallIntegrity.full_cache()
+            install_timed(() -> InstallIntegrity.full_cache(), "preflight-full-cache")
             exportdir = get(ENV,"JULIA_TRANSACTION_EXPORT", "")
             if !isempty(exportdir) && isempty(unresolved) && !any(n->n in skipped,("JET","OrdinaryDiffEq","KernelAbstractions"))
                 snapshot(original)==initial || error("Global TOML changed before export")

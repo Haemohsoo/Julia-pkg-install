@@ -1,0 +1,3 @@
+# Unified Julia installer
+
+Extract at installer root, overwriting matching files. This patch includes the previous seven-file timing patch. Run windows/Julia pkg install_all-ps1.bat without arguments as administrator. Select 1 standard, 2 clean SAFE (empty depot, requires INSTALL confirmation), 3 transactional --apply, or 0 exit. Explicit arguments retain the previous standard launcher behavior. Existing clean and transactional BAT/PS1 files remain compatible and must not be deleted (the menu uses the PS1 engines). Logs remain in Downloads as described in INSTALL_TIMING_README.md. The menu additionally prints wall-clock elapsed time including any clean confirmation wait. No automatic deletion or package policy changes. Windows execution not tested.
