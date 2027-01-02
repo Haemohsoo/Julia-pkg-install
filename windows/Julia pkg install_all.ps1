@@ -16,9 +16,9 @@ if ($forward.Count -gt 0) {
         Write-Host '================================================'
         Write-Host '       JULIA PACKAGE INSTALLATION MANAGER'
         Write-Host '================================================'
-        Write-Host '[1] Optimized installation (preserve existing packages)'
+        Write-Host '[1] Optimized installation (default ESSENTIAL precompile)'
         Write-Host '[2] Clean installation (SAFE mode; empty depot)'
-        Write-Host '[3] Recover missing packages (transactional)'
+        Write-Host '[3] Recover missing packages (default ESSENTIAL precompile)'
         Write-Host '[0] Exit'
         $choice = (Read-Host 'Select installation method [0-3]').Trim()
     } until ($choice -in @('0','1','2','3'))

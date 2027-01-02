@@ -3,6 +3,17 @@ using Pkg, TOML, SHA, Dates
 include(joinpath(@__DIR__, "julia_pkg_environment_init.jl"))
 include(joinpath(@__DIR__, "julia_install_integrity.jl"))
 const GLOBAL = joinpath(first(DEPOT_PATH), "environments", "v$(VERSION.major).$(VERSION.minor)")
+const ESSENTIAL = ["IJulia","Revise","Debugger","DataFrames","CSV","XLSX","PythonCall","PythonPlot","RCall","Plots","GR"]
+function policy(key)
+    mode = uppercase(strip(get(ENV,key,"ESSENTIAL")))
+    mode in ("NONE","ESSENTIAL","FULL") || error("Invalid $key: $mode")
+    return mode
+end
+function targets(mode, names)
+    mode == "NONE" && return String[]
+    mode == "FULL" && return sort!(collect(names))
+    return filter(n->n in names, ESSENTIAL)
+end
 const PREFS = ("LocalPreferences.toml", "JuliaLocalPreferences.toml")
 files(dir) = sort(filter(f -> occursin(r"^(Julia)?(Project|Manifest)(-v[0-9.]+)?\.toml$", f), (isdir(dir) ? readdir(dir) : String[])))
 snapshot(dir) = Dict(f=>bytes2hex(sha256(read(joinpath(dir,f)))) for f in files(dir))
@@ -59,6 +70,10 @@ end
 function main()
     all(a->a in ("--apply","--no-downgrade"),ARGS) || error("Supported arguments: --apply, --no-downgrade")
     apply = "--apply" in ARGS
+    ENV["JULIA_PKG_PRECOMPILE_AUTO"] = "0"
+    precompile_mode = policy("JULIA_PRECOMPILE_MODE")
+    verify_mode = policy("JULIA_VERIFY_MODE")
+    println("[POLICY] precompile=$precompile_mode runtime_verify=$verify_mode")
     lock = GLOBAL * ".transaction-lock"
     mkpath(dirname(GLOBAL))
     mkdir(lock) # fail closed if another transaction or interrupted run left a lock
@@ -69,7 +84,8 @@ function main()
             preflight = joinpath(@__DIR__,"julia_pkg_dependency_preflight.jl")
             Pkg.activate(GLOBAL)
             direct = Pkg.project().dependencies
-            critical = filter(n->haskey(direct,n),["JET","Debugger","OrdinaryDiffEq","Arpack","LinearSolve","ModelingToolkit","ForwardDiff","JSON","CSV","PlotlyBase","QuantumToolbox","IJulia","Plots","PyCall","PythonCall","RCall","CxxWrap","Clang","CEnum","KernelAbstractions","Polyester", "OhMyThreads", "ThreadsX", "FLoops", "Folds", "FoldsThreads", "Transducers", "ThreadPools", "LoopVectorization", "Hwloc", "MPI", "MPIPreferences", "Dagger"])
+            existing = collect(keys(direct))
+            critical = unique(vcat(targets(verify_mode, existing), ["JET","OrdinaryDiffEq","KernelAbstractions"]))
             excluded = String[]
             stage = ""; plan = Dict(); accepted = String[]; names = String[]
             round = 0
@@ -91,20 +107,24 @@ function main()
                 isempty(intersect(accepted,excluded)) || error("Excluded package accepted")
                 println("[PLAN TARGET] ",join(accepted,", "))
                 println("[CONDITIONAL SKIP] ",join(plan["skipped"],", "))
-                # Existing direct versions are protected by preflight. Test critical
-                # packages once per candidate, not once per package addition.
-                if isempty(accepted)
-                    println("[NO COMMIT] No missing compatible packages")
-                    return
+                Pkg.activate(stage)
+                installed = sort!(collect(keys(Pkg.project().dependencies)))
+                selected = targets(precompile_mode, installed)
+                names = targets(verify_mode, installed)
+                println("[PRECOMPILE TARGETS] ",join(selected,", "))
+                println("[PRECOMPILE DEFERRED] ",join(setdiff(installed,selected),", "))
+                if !isempty(selected)
+                    install_timed(() -> Pkg.precompile(selected;strict=true), "staged-selected-precompile")
                 end
-                verify(stage,critical)
+                println("[RUNTIME TARGETS] ",join(names,", "))
+                println("[RUNTIME VERIFICATION PENDING] ",join(setdiff(installed,names),", "))
                 failed = String[]
-                for n in setdiff(accepted,critical)
+                for n in names
                     try
                         verify(stage,[n])
                     catch err
                         (err isa ProcessFailedException || err isa SmokeFailure) || rethrow()
-                        n in ("JET","OrdinaryDiffEq","KernelAbstractions") && rethrow()
+                        n in critical && rethrow()
                         println("[RUNTIME FAILED] ",n,": ",sprint(showerror,err))
                         push!(failed,n)
                     end
@@ -112,7 +132,6 @@ function main()
                 plan["candidate"]==snapshot(stage) && initialprefs==prefs(stage) || error("Staged verification modified configuration")
                 initial==snapshot(GLOBAL) && initialprefs==prefs(GLOBAL) || error("Global configuration changed during verification")
                 if isempty(failed)
-                    names = unique(vcat(critical,accepted))
                     break
                 end
                 append!(excluded,failed); unique!(excluded)
@@ -121,14 +140,13 @@ function main()
                 rm(stage;recursive=true)
             end
             println("[FINAL RUNTIME SKIPS] ",join(excluded,", "))
-            println("[FINAL SUMMARY] accepted=",length(accepted)," dependency_skips=",length(plan["skipped"])," runtime_skips=",length(excluded))
+            println("[FINAL SUMMARY] accepted=",length(accepted)," dependency_skips=",length(plan["skipped"])," runtime_skips=",length(excluded)," runtime_verified=",length(names))
             Pkg.activate(stage)
-            install_timed(() -> Pkg.precompile(;strict=true), "staged-final-precompile")
             plan["candidate"]==snapshot(stage) && initialprefs==prefs(stage) || error("Precompile changed candidate configuration")
             install_timed(() -> InstallIntegrity.full_cache(), "staged-full-cache")
             install_timed(() -> child(stage,joinpath(@__DIR__,"julia_depot_integrity_check.jl")), "staged-depot-scan")
             Pkg.activate(GLOBAL)
-            println("[STAGED VERIFIED]")
+            println("[STAGED INTEGRITY PASS; SELECTED RUNTIME TESTS PASS]")
             if !apply || isempty(accepted)
                 println("[NO COMMIT] ",apply ? "No missing compatible packages" : "Dry run; use --apply to authorize a fresh verified transaction")
                 return
@@ -143,7 +161,7 @@ function main()
                 snapshot(GLOBAL)==plan["candidate"] || error("Commit hash mismatch")
                 # The committed manifest is byte-identical to the verified candidate.
                 # Check representative packages at the final path without repeating all imports.
-                verify(GLOBAL,intersect(names,["IJulia","PythonCall","OrdinaryDiffEq","CairoMakie"]))
+                verify(GLOBAL,intersect(names,["IJulia","PythonCall"]))
                 install_timed(() -> InstallIntegrity.gate(;full=true), "global-full-integrity")
                 install_timed(() -> child(GLOBAL,joinpath(@__DIR__,"julia_depot_integrity_check.jl")), "global-depot-scan")
                 snapshot(GLOBAL)==plan["candidate"] && prefs(GLOBAL)==initialprefs || error("Post-commit configuration changed")

@@ -111,6 +111,14 @@ try {
         $env:JULIA_INSTALL_GROUP_SIZE = '5'
         $threadArgs = @('--threads=2,0','--gcthreads=1,0')
     }
+    foreach ($key in @('JULIA_PRECOMPILE_MODE','JULIA_VERIFY_MODE')) {
+        $value = [Environment]::GetEnvironmentVariable($key, 'Process')
+        if (-not $value) { $value = 'ESSENTIAL' }
+        $value = $value.Trim().ToUpperInvariant()
+        if ($value -notin @('NONE','ESSENTIAL','FULL')) { throw "Invalid ${key}: $value" }
+        [Environment]::SetEnvironmentVariable($key, $value, 'Process')
+        Write-Log "[POLICY] $key=$value"
+    }
     Write-Log "[INSTALL MODE] $mode"
     Write-Log "[LIMITS] Julia=$env:JULIA_NUM_THREADS GC=$env:JULIA_NUM_GC_THREADS Precompile=$env:JULIA_NUM_PRECOMPILE_TASKS Downloads=$env:JULIA_PKG_CONCURRENT_DOWNLOADS BLAS=$env:OPENBLAS_NUM_THREADS"
     function Write-ResourceSnapshot {
