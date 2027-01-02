@@ -18,3 +18,6 @@ See [DEPOT_RECOVERY_README.md](DEPOT_RECOVERY_README.md). Preflight and transact
 
 ## Clean installation
 See [CLEAN_INSTALL_README.md](CLEAN_INSTALL_README.md) for the new SAFE clean-install launcher and incremental integrity gates.
+
+## Optional package installation
+See [ON_DEMAND_INSTALL_README.md](ON_DEMAND_INSTALL_README.md) for package selection and artifact audit.

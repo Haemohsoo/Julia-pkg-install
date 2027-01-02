@@ -169,7 +169,7 @@ try {
     Stop-Step $(if ($versionRC -eq 0) { 'PASS' } else { 'FAIL' })
     if ($versionRC -ne 0) { throw "Julia version check failed: $versionRC" }
     $ErrorActionPreference = 'Continue'
-    if ([IO.Path]::GetFileName($scriptPath) -in @('julia_pkg_dependency_preflight.jl','julia_pkg_transactional_install.jl')) {
+    if ([IO.Path]::GetFileName($scriptPath) -in @('julia_pkg_dependency_preflight.jl','julia_pkg_transactional_install.jl','Julia pkg install_all.jl')) {
         $integrity = Join-Path (Split-Path -Parent $scriptPath) 'julia_depot_integrity_check.jl'
         Write-Log '[INTEGRITY] Checking cached TOML files before dependency resolution.'
         Start-Step initial-depot-scan
@@ -178,7 +178,7 @@ try {
         Stop-Step $(if ($integrityRC -eq 0) { 'PASS' } else { 'FAIL' })
         if ($integrityRC -ne 0) { throw "Depot integrity scan failed ($integrityRC). Run julia_depot_repair-ps1.bat; review non-null-byte syntax errors manually." }
     }
-    if ([IO.Path]::GetFileName($scriptPath) -in @('julia_pkg_dependency_preflight.jl','julia_pkg_transactional_install.jl')) {
+    if ([IO.Path]::GetFileName($scriptPath) -in @('julia_pkg_dependency_preflight.jl','julia_pkg_transactional_install.jl','Julia pkg install_all.jl')) {
         $artifactScan = Join-Path (Split-Path -Parent $scriptPath) 'julia_artifact_integrity_check.jl'
         Write-Log '[INTEGRITY] Checking artifact tree hashes.'
         Start-Step initial-artifact-scan

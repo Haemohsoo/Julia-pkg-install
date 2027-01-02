@@ -5,6 +5,7 @@ using TOML
 using SHA
 include(joinpath(@__DIR__, "julia_pkg_environment_init.jl"))
 include(joinpath(@__DIR__, "julia_install_integrity.jl"))
+include(joinpath(@__DIR__, "julia_pkg_install_policy.jl"))
 const STEPS = ["01-essential", "10-dataformat", "20-languages", "30-plotting", "40-numerical", "50-etc"]
 const NATIVE_STRICT = Set(["CxxWrap", "Clang", "CEnum", "Polyester", "OhMyThreads", "ThreadsX", "FLoops", "Folds", "FoldsThreads", "Transducers", "ThreadPools", "LoopVectorization", "Hwloc", "MPI", "MPIPreferences", "Dagger"])
 const DISABLED_LEGACY = Set(["PyCall", "PyPlot", "ExcelReaders", "ExcelFiles"])
@@ -29,7 +30,7 @@ function requirements()
         filter!(!=("RCall"), names)
         println("[EXTERNAL WARNING] R not found; RCall omitted as in category script")
     end
-    unique(names)
+    package_selection(unique(names))
 end
 # Every trial starts from the last accepted cumulative snapshot.
 function main()

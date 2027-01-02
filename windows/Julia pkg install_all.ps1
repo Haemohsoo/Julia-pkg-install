@@ -19,9 +19,11 @@ if ($forward.Count -gt 0) {
         Write-Host '[1] Optimized installation (default ESSENTIAL precompile)'
         Write-Host '[2] Clean installation (SAFE mode; empty depot)'
         Write-Host '[3] Recover missing packages (default ESSENTIAL precompile)'
+        Write-Host '[4] ESSENTIAL package installation (defer heavy optional groups)'
+        Write-Host '[5] Install optional packages on demand'
         Write-Host '[0] Exit'
-        $choice = (Read-Host 'Select installation method [0-3]').Trim()
-    } until ($choice -in @('0','1','2','3'))
+        $choice = (Read-Host 'Select installation method [0-5]').Trim()
+    } until ($choice -in @('0','1','2','3','4','5'))
 }
 if ($choice -eq '0') { exit 0 }
 $timer = [Diagnostics.Stopwatch]::StartNew()
@@ -33,6 +35,11 @@ try {
             & (Join-Path $PSScriptRoot 'julia_install_logging.ps1') @forward
         }
         '2' { & (Join-Path $PSScriptRoot 'julia_clean_install.ps1') }
+        '4' {
+            $env:JULIA_PACKAGE_INSTALL_MODE = 'ESSENTIAL'
+            & (Join-Path $PSScriptRoot 'julia_pkg_transactional_install.ps1') --apply
+        }
+        '5' { & (Join-Path $PSScriptRoot 'julia_pkg_install_on_demand.ps1') }
         '3' { & (Join-Path $PSScriptRoot 'julia_pkg_transactional_install.ps1') --apply }
     }
     $rc = $LASTEXITCODE
